@@ -8,6 +8,8 @@ import {
 import {
   MoneyTransactionOverviewComponent
 } from "./money/money-transaction-overview/money-transaction-overview.component";
+import {MoneyBudgetComponent} from "./money/money-budget/money-budget.component";
+import {MoneyBudgetFormComponent} from "./money/money-budget-form/money-budget-form.component";
 import {AccountListComponent} from "./account/account-list/account-list.component";
 import {AccountFormComponent} from "./account/account-form/account-form.component";
 import {
@@ -60,6 +62,8 @@ export const routes: Routes = [
 
   {path: 'money/transaction-group', component: MoneyTransactionGroupListComponent, data: {menu: 'money'}},
   {path: 'money/transaction-group/:groupId', component: MoneyTransactionGroupFormComponent, data: {menu: 'money'}},
+  {path: 'money/budget', component: MoneyBudgetComponent, data: {menu: 'money'}},
+  {path: 'money/budget/:budgetId', component: MoneyBudgetFormComponent, data: {menu: 'money'}},
 
   {path: 'loan', component: LoanListComponent, data: {menu: 'loan'}},
   {path: 'loan/:loanId', component: LoanFormComponent, data: {menu: 'loan'}},

@@ -1,0 +1,84 @@
+<div class="main-side-column main-column">
+  <app-money-settings-menu></app-money-settings-menu>
+</div>
+
+<div class="main-center-column-small main-column">
+  @if (form && budget) {
+    <mat-card class="full-width">
+      <mat-card-header>
+        @if (budget.id) {
+          <mat-card-title>{{'money/budget/edit-budget' | translate}}</mat-card-title>
+        } @else {
+          <mat-card-title>{{'money/budget/create-budget' | translate}}</mat-card-title>
+        }
+      </mat-card-header>
+      <mat-card-content>
+        <form [formGroup]="form">
+          <mat-form-field class="full-width">
+            <mat-label>{{'money/budget/group' | translate}}</mat-label>
+            <mat-select formControlName="groupId" [attr.data-cy]="'group-id'">
+              @for (group of groups; track group.id) {
+                <mat-option [value]="group.id">{{group.name}}</mat-option>
+              }
+            </mat-select>
+            @if (form.get('groupId')?.hasError('required')) {
+              <mat-error>{{'money/budget/group-required' | translate}}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="fill" class="full-width">
+            <mat-label>{{'money/transaction-group/budgeted' | translate}}</mat-label>
+            <input type="number" [attr.data-cy]="'budgeted'" matInput formControlName="budgeted">
+            @if (form.get('budgeted')?.hasError('required')) {
+              <mat-error>{{'money/budget/budgeted-required' | translate}}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field class="full-width">
+            <mat-label>{{'money/transaction-group/date-range' | translate}}</mat-label>
+            <mat-select formControlName="dateRange" [attr.data-cy]="'date-range'">
+              @for (dateRange of Util.getBudgetDateRanges(); track dateRange) {
+                <mat-option [value]="dateRange">{{dateRange}}</mat-option>
+              }
+            </mat-select>
+            @if (form.get('dateRange')?.hasError('required')) {
+              <mat-error>{{'money/budget/date-range-required' | translate}}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="fill" class="full-width">
+            <mat-label>{{'money/transaction-group/date-range-amount' | translate}}</mat-label>
+            <input type="number" matInput [attr.data-cy]="'date-range-amount'" formControlName="dateRangeAmount">
+          </mat-form-field>
+          <mat-form-field class="half-width">
+            <mat-label>{{'start-date' | translate}}</mat-label>
+            <input matInput [matDatepicker]="pickerStartDate" [attr.data-cy]="'start-date'" formControlName="startDate">
+            <mat-hint>MM/DD/YYYY</mat-hint>
+            @if (form.value['startDate']) {
+              <mat-icon matIconSuffix (click)="form.controls['startDate'].setValue('');" class="clickable">close</mat-icon>
+            }
+            <mat-datepicker-toggle matIconSuffix [for]="pickerStartDate"></mat-datepicker-toggle>
+            <mat-datepicker #pickerStartDate></mat-datepicker>
+          </mat-form-field>
+          <mat-form-field class="half-width">
+            <mat-label>{{'end-date' | translate}}</mat-label>
+            <input matInput [matDatepicker]="pickerEndDate" [attr.data-cy]="'end-date'" formControlName="endDate">
+            <mat-hint>MM/DD/YYYY</mat-hint>
+            @if (form.value['endDate']) {
+              <mat-icon matIconSuffix (click)="form.controls['endDate'].setValue('');" class="clickable">close</mat-icon>
+            }
+            <mat-datepicker-toggle matIconSuffix [for]="pickerEndDate"></mat-datepicker-toggle>
+            <mat-datepicker #pickerEndDate></mat-datepicker>
+          </mat-form-field>
+          <br/><br/>
+          <div>
+            <button [attr.data-cy]="'save-button'" mat-raised-button color="primary" (click)="onSaveButtonClicked()">{{'save' | translate}}</button>&nbsp;
+            <button [attr.data-cy]="'cancel-button'" mat-raised-button color="secondary" (click)="routeToList()">{{'cancel' | translate}}</button>
+            @if (budget.id) {
+              <button [attr.data-cy]="'delete-button'" style="float: right" mat-button color="warn" (click)="onDeleteButtonClicked()">{{'delete' | translate}}</button>
+            }
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>
+<div class="main-side-column main-column">
+</div>

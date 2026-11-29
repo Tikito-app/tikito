@@ -237,6 +237,15 @@
 
   "money-settings/settings": "Настройки",
   "money-settings/back-to-money": "Вернуться к деньгам",
+  "money-settings/budget": "Бюджет",
+  "money/budget/introduction-text": "Бюджетов пока нет. Нажмите кнопку +, чтобы создать бюджет для одной из ваших групп транзакций.",
+  "money/budget/group": "Группа транзакций",
+  "money/budget/create-budget": "Создать бюджет",
+  "money/budget/edit-budget": "Редактировать бюджет",
+  "money/budget/group-required": "Требуется группа транзакций",
+  "money/budget/budgeted-required": "Требуется сумма",
+  "money/budget/date-range-required": "Требуется период",
+  "money/budget/no-match": "Нет бюджетов, соответствующих фильтру",
 
   "money/transaction-group/create-group": "Создать группу",
   "money/transaction-group/edit-group": "Редактировать группу",

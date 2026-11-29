@@ -237,6 +237,15 @@
 
   "money-settings/settings": "Configuración",
   "money-settings/back-to-money": "Volver a dinero",
+  "money-settings/budget": "Presupuesto",
+  "money/budget/introduction-text": "Todavía no hay presupuestos. Use el botón + para crear un presupuesto para uno de sus grupos de transacciones.",
+  "money/budget/group": "Grupo de transacciones",
+  "money/budget/create-budget": "Crear presupuesto",
+  "money/budget/edit-budget": "Editar presupuesto",
+  "money/budget/group-required": "Se requiere un grupo de transacciones",
+  "money/budget/budgeted-required": "Se requiere un importe",
+  "money/budget/date-range-required": "Se requiere un período",
+  "money/budget/no-match": "Ningún presupuesto coincide con el filtro",
 
   "money/transaction-group/create-group": "Crear grupo",
   "money/transaction-group/edit-group": "Editar grupo",

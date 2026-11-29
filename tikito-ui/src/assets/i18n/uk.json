@@ -237,6 +237,15 @@
 
   "money-settings/settings": "Налаштування",
   "money-settings/back-to-money": "Повернутися до грошей",
+  "money-settings/budget": "Бюджет",
+  "money/budget/introduction-text": "Бюджетів ще немає. Натисніть кнопку +, щоб створити бюджет для однієї з ваших груп транзакцій.",
+  "money/budget/group": "Група транзакцій",
+  "money/budget/create-budget": "Створити бюджет",
+  "money/budget/edit-budget": "Редагувати бюджет",
+  "money/budget/group-required": "Потрібна група транзакцій",
+  "money/budget/budgeted-required": "Потрібна сума",
+  "money/budget/date-range-required": "Потрібен період",
+  "money/budget/no-match": "Немає бюджетів, що відповідають фільтру",
 
   "money/transaction-group/create-group": "Створити групу",
   "money/transaction-group/edit-group": "Редагувати групу",

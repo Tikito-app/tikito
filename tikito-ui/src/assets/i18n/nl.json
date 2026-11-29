@@ -241,6 +241,15 @@
 
   "money-settings/settings": "Instellingen",
   "money-settings/back-to-money": "Terug naar geld",
+  "money-settings/budget": "Budget",
+  "money/budget/introduction-text": "Nog geen budgetten. Gebruik de + knop om een budget voor een van je transactiegroepen aan te maken.",
+  "money/budget/group": "Transactiegroep",
+  "money/budget/create-budget": "Budget aanmaken",
+  "money/budget/edit-budget": "Budget bewerken",
+  "money/budget/group-required": "Een transactiegroep is verplicht",
+  "money/budget/budgeted-required": "Een bedrag is verplicht",
+  "money/budget/date-range-required": "Een periode is verplicht",
+  "money/budget/no-match": "Geen budgetten gevonden voor dit filter",
 
   "money/transaction-group/create-group": "Groep aanmaken",
   "money/transaction-group/edit-group": "Groep bewerken",

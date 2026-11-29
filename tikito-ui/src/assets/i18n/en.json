@@ -243,6 +243,15 @@
 
   "money-settings/settings": "Settings",
   "money-settings/back-to-money": "Back to money",
+  "money-settings/budget": "Budget",
+  "money/budget/introduction-text": "No budgets yet. Use the + button to create a budget for one of your transaction groups.",
+  "money/budget/group": "Transaction group",
+  "money/budget/create-budget": "Create budget",
+  "money/budget/edit-budget": "Edit budget",
+  "money/budget/group-required": "A transaction group is required",
+  "money/budget/budgeted-required": "An amount is required",
+  "money/budget/date-range-required": "A date range is required",
+  "money/budget/no-match": "No budgets match the filter",
 
   "money/transaction-group/create-group": "Create group",
   "money/transaction-group/edit-group": "Edit group",

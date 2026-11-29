@@ -1,0 +1,54 @@
+<div class="main-side-column main-column">
+  <app-money-settings-menu></app-money-settings-menu>
+</div>
+@if (loaded && budgets.length == 0) {
+  <div class="main-center-column-small main-column">
+    {{'money/budget/introduction-text' | translate}}
+  </div>
+}
+@if (budgets.length > 0) {
+  <div class="main-center-column-small main-column">
+    <mat-card>
+      <mat-card-header>
+        <table mat-table [dataSource]="dataSource" class="full-width">
+          <ng-container matColumnDef="group">
+            <th mat-header-cell *matHeaderCellDef>{{'money/budget/group' | translate}}</th>
+            <td mat-cell *matCellDef="let element">{{getGroupName(element)}}</td>
+          </ng-container>
+          <ng-container matColumnDef="budgeted">
+            <th mat-header-cell *matHeaderCellDef>{{'money/transaction-group/budgeted' | translate}}</th>
+            <td mat-cell *matCellDef="let element"><app-currency [amount]="element.budgeted"></app-currency></td>
+          </ng-container>
+          <ng-container matColumnDef="dateRange">
+            <th mat-header-cell *matHeaderCellDef>{{'money/transaction-group/date-range' | translate}}</th>
+            <td mat-cell *matCellDef="let element">{{element.dateRangeAmount}} × {{element.dateRange}}</td>
+          </ng-container>
+          <ng-container matColumnDef="startDate">
+            <th mat-header-cell *matHeaderCellDef>{{'start-date' | translate}}</th>
+            <td mat-cell *matCellDef="let element">{{element.startDate}}</td>
+          </ng-container>
+          <ng-container matColumnDef="endDate">
+            <th mat-header-cell *matHeaderCellDef>{{'end-date' | translate}}</th>
+            <td mat-cell *matCellDef="let element">{{element.endDate}}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;" (click)="onRowClicked(row)" class="clickable" [attr.data-cy]="'budget-row'"></tr>
+          <tr class="mat-row" *matNoDataRow>
+            <td class="mat-cell" colspan="5">{{'money/budget/no-match' | translate}}</td>
+          </tr>
+        </table>
+      </mat-card-header>
+    </mat-card>
+    <app-paginator></app-paginator>
+  </div>
+}
+<div class="main-side-column main-column">
+  @if (budgets.length > 0) {
+    <mat-form-field>
+      <mat-label>{{ 'money/filter' | translate }}</mat-label>
+      <input matInput (keyup)="applyFilter($event)">
+    </mat-form-field>
+    <br/>
+  }
+  <button mat-fab [attr.data-cy]="'add'" (click)="onAddBudgetButtonClicked()" class="fab-button"><mat-icon>add</mat-icon></button>
+</div>

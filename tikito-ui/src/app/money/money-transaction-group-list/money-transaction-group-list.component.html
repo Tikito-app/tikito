@@ -1,11 +1,5 @@
 <div class="main-side-column main-column">
-  <button mat-button (click)="routeToMoney();"><mat-icon>arrow_back</mat-icon> {{'money-settings/back-to-money' | translate}}</button>
-  <br/><br/>
-
-  <mat-form-field>
-    <mat-label>{{ 'money/filter' | translate }}</mat-label>
-    <input matInput (keyup)="applyFilter($event)" #input>
-  </mat-form-field>
+  <app-money-settings-menu></app-money-settings-menu>
 </div>
 @if (moneyTransactionGroups.length == 0) {
   <div class="main-center-column-small main-column">
@@ -43,5 +37,10 @@
   </div>
 }
 <div class="main-side-column main-column">
+  <mat-form-field>
+    <mat-label>{{ 'money/filter' | translate }}</mat-label>
+    <input matInput (keyup)="applyFilter($event)" #input>
+  </mat-form-field>
+  <br/>
   <button mat-fab [attr.data-cy]="'add'" (click)="onAddMoneyTransactionGroupButtonClicked()" class="fab-button"><mat-icon>add</mat-icon></button>
 </div>

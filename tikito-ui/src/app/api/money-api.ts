@@ -15,6 +15,7 @@ import moment from "moment";
 import {HistoricalBudgetValue} from "../dto/money/historical-budget-value";
 import {Util} from "../util";
 import {HistoricalMoneyHoldingValue} from "../dto/money/historical-money-holding-value";
+import Budget from "../dto/money/budget";
 
 @Injectable({
   providedIn: 'root'
@@ -74,6 +75,40 @@ export class MoneyApi {
         dateRange: Util.emptyToNull(dateRange),
         dateRangeAmount: Util.emptyToNull(dateRangeAmount),
       }));
+  }
+
+  getBudgets(): Observable<Budget[]> {
+    return this.http.httpGetList<Budget>(Budget, new HttpRequestData()
+      .withUrl('/api/money/budget'));
+  }
+
+  getBudget(budgetId: number): Observable<Budget> {
+    return this.http.httpGetSingle<Budget>(Budget, new HttpRequestData()
+      .withUrl('/api/money/budget/' + budgetId));
+  }
+
+  createOrUpdateBudget(id: number | null,
+                       groupId: number,
+                       startDate: string,
+                       endDate: string,
+                       budgeted: number,
+                       dateRange: DateRange,
+                       dateRangeAmount: number): Observable<Budget> {
+    return this.http.httpPost<Budget>(new HttpRequestData()
+      .withUrl('/api/money/budget')
+      .withBody({
+        id: id,
+        groupId: groupId,
+        startDate: Util.toLocalDate(startDate),
+        endDate: Util.toLocalDate(endDate),
+        budgeted: budgeted,
+        dateRange: dateRange,
+        dateRangeAmount: dateRangeAmount,
+      }));
+  }
+
+  deleteBudget(id: number) {
+    return this.http.httpDelete(new HttpRequestData().withUrl('/api/money/budget/' + id));
   }
 
   deleteMoneyTransactionGroup(id: number) {

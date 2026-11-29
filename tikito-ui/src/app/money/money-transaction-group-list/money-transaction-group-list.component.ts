@@ -14,7 +14,7 @@ import {
   MatTableDataSource
 } from "@angular/material/table";
 import {MatIcon} from "@angular/material/icon";
-import {MatButton, MatFabButton} from "@angular/material/button";
+import {MatFabButton} from "@angular/material/button";
 import {ActivatedRoute, Router} from "@angular/router";
 import {TranslatePipe} from "@ngx-translate/core";
 
@@ -28,6 +28,7 @@ import {AuthService} from "../../service/auth.service";
 import {MatCard, MatCardHeader} from "@angular/material/card";
 import {Util} from "../../util";
 import {CurrencyComponent} from "../../components/currency/currency.component";
+import {MoneySettingsMenuComponent} from "../money-settings-menu/money-settings-menu.component";
 
 @Component({
     selector: 'app-moneyTransactionGroup-list',
@@ -53,7 +54,7 @@ import {CurrencyComponent} from "../../components/currency/currency.component";
     MatCard,
     MatCardHeader,
     CurrencyComponent,
-    MatButton
+    MoneySettingsMenuComponent
 ],
     templateUrl: './money-transaction-group-list.component.html',
     styleUrl: './money-transaction-group-list.component.scss',
@@ -107,10 +108,6 @@ export class MoneyTransactionGroupListComponent implements AfterViewInit {
 
   onRowClicked(row: MoneyTransactionGroup) {
     this.router.navigate(['/money/transaction-group/' + row.id]);
-  }
-
-  routeToMoney() {
-    this.router.navigate(['/money-transaction']);
   }
 
   protected readonly Util = Util;

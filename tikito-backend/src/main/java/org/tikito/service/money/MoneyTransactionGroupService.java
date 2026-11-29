@@ -44,19 +44,22 @@ public class MoneyTransactionGroupService implements JobProcessor {
     private final HistoricalBudgetValueRepository historicalBudgetValueRepository;
     private final BudgetValueService budgetValueService;
     private final JobFactoryService jobFactoryService;
+    private final BudgetService budgetService;
 
     public MoneyTransactionGroupService(final MoneyTransactionGroupRepository moneyTransactionGroupRepository,
                                         final AccountRepository accountRepository,
                                         final MoneyTransactionRepository moneyTransactionRepository,
                                         final HistoricalBudgetValueRepository historicalBudgetValueRepository,
                                         final BudgetValueService budgetValueService,
-                                        final JobFactoryService jobFactoryService) {
+                                        final JobFactoryService jobFactoryService,
+                                        final BudgetService budgetService) {
         this.moneyTransactionGroupRepository = moneyTransactionGroupRepository;
         this.accountRepository = accountRepository;
         this.moneyTransactionRepository = moneyTransactionRepository;
         this.historicalBudgetValueRepository = historicalBudgetValueRepository;
         this.budgetValueService = budgetValueService;
         this.jobFactoryService = jobFactoryService;
+        this.budgetService = budgetService;
     }
 
     public List<MoneyTransactionGroupDto> getGroups(final long userId) {
@@ -110,6 +113,7 @@ public class MoneyTransactionGroupService implements JobProcessor {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void deleteGroup(final long userId, final long groupId) {
+        budgetService.deleteBudgetsForGroup(userId, groupId);
         moneyTransactionGroupRepository.deleteByUserIdAndId(userId, groupId);
     }
 

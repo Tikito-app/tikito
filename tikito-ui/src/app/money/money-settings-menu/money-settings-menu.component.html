@@ -1,0 +1,4 @@
+<button mat-button (click)="routeToMoney();"><mat-icon>arrow_back</mat-icon> {{'money-settings/back-to-money' | translate}}</button>
+<br/><br/>
+<a mat-flat-button [attr.data-cy]="'menu-transaction-groups'" (click)="routeToTransactionGroups()" class="clickable"><mat-icon>folder</mat-icon>{{'money/transaction-groups' | translate}}</a><br/>
+<a mat-flat-button [attr.data-cy]="'menu-budget'" (click)="routeToBudget()" class="clickable"><mat-icon>savings</mat-icon>{{'money-settings/budget' | translate}}</a>
