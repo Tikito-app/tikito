@@ -52,22 +52,22 @@ export async function createMoneyGroupQualifier(page: Page, field: string, quali
   await expect(page.getByText(qualifier)).toBeVisible();
 }
 
-export async function createMoneyGroup(page: Page, name: string, groupType: string, budgeted: string, startDate: string, dateRange: string, dateRangeAmount: string) {
+export async function createMoneyGroup(page: Page, name: string, groupType: string) {
   await setText(page, 'name', name);
   await selectMultiOption(page, 'account-ids', DEBIT_ACCOUNT_NAME)
   await selectMultiOption(page, 'group-type', groupType)
-  if (budgeted != null) {
-    await setText(page, 'budgeted', budgeted);
-  }
-  if (startDate != null) {
-    await setText(page, 'start-date', startDate);
-  }
-  if (dateRange != null) {
-    await selectOption(page, 'date-range', dateRange);
-  }
-  if (dateRangeAmount != null) {
-    await setText(page, 'date-range-amount', dateRangeAmount);
-  }
+
+  await clickSaveButton(page);
+  await expect(page.getByText(name)).toBeVisible();
+}
+
+export async function createBudget(page: Page, name: string, groupName: string, budgeted: string, startDate: string, dateRange: string, dateRangeAmount: string) {
+  await setText(page, 'name', name);
+  await selectOption(page, 'group-id', groupName);
+  await setText(page, 'budgeted', budgeted);
+  await selectOption(page, 'date-range', dateRange);
+  await setText(page, 'date-range-amount', dateRangeAmount);
+  await setText(page, 'start-date', startDate);
 
   await clickSaveButton(page);
   await expect(page.getByText(name)).toBeVisible();
@@ -78,6 +78,9 @@ export async function gotoAccounts(page: Page) {
 }
 export async function gotoGroupsAndBudget(page: Page) {
   await page.goto(`${TIKITO_URL}/money/transaction-group`);
+}
+export async function gotoBudgets(page: Page) {
+  await page.goto(`${TIKITO_URL}/money/budget`);
 }
 export async function gotoLoans(page: Page) {
   await page.goto(`${TIKITO_URL}/loan`);

@@ -1,7 +1,7 @@
 import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {MatCard, MatCardContent, MatCardHeader, MatCardModule} from "@angular/material/card";
 import {FormControl, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
-import {MatError, MatFormField, MatHint, MatLabel, MatSuffix} from "@angular/material/form-field";
+import {MatError, MatFormField, MatLabel} from "@angular/material/form-field";
 import {MatIcon} from "@angular/material/icon";
 
 import {MatInput} from "@angular/material/input";
@@ -19,11 +19,10 @@ import {
   MoneyTransactionGroupQualifierFormComponent
 } from "../money-transaction-group-qualifier-form/money-transaction-group-qualifier-form.component";
 import {AuthService} from "../../service/auth.service";
-import {MatOption, provideNativeDateAdapter} from "@angular/material/core";
+import {MatOption} from "@angular/material/core";
 import {MatSelect} from "@angular/material/select";
 import {AccountApi} from "../../api/account-api";
 import {Account} from "../../dto/account";
-import {MatDatepicker, MatDatepickerInput, MatDatepickerToggle} from "@angular/material/datepicker";
 
 @Component({
     selector: 'app-moneyTransactionGroup-form',
@@ -44,17 +43,12 @@ import {MatDatepicker, MatDatepickerInput, MatDatepickerToggle} from "@angular/m
     MatOption,
     MatSelect,
     TranslatePipe,
-    MatDatepicker,
-    MatDatepickerInput,
-    MatDatepickerToggle,
-    MatHint,
-    MatSuffix,
     MatError
 ],
     templateUrl: './money-transaction-group-form.component.html',
     styleUrl: './money-transaction-group-form.component.scss',
     changeDetection: ChangeDetectionStrategy.Eager,
-    providers: [provideNativeDateAdapter()]
+    providers: []
 })
 export class MoneyTransactionGroupFormComponent implements OnInit {
   form: FormGroup;
@@ -86,11 +80,6 @@ export class MoneyTransactionGroupFormComponent implements OnInit {
       name: new FormControl('', Validators.required),
       accountIds: new FormControl('', [Validators.required, Validators.minLength(1)]),
       groupTypes: new FormControl('', Validators.required),
-      startDate: new FormControl(''),
-      endDate: new FormControl(''),
-      budgeted: new FormControl(''),
-      dateRange: new FormControl(''),
-      dateRangeAmount: new FormControl(''),
     };
     this.form = new FormGroup(group);
     if (this.moneyTransactionGroupId != 0) {
@@ -99,11 +88,6 @@ export class MoneyTransactionGroupFormComponent implements OnInit {
         this.form.controls['name'].setValue(group.name);
         this.form.controls['groupTypes'].setValue(group.groupTypes);
         this.form.controls['accountIds'].setValue(group.accountIds);
-        this.form.controls['startDate'].setValue(group.startDate);
-        this.form.controls['endDate'].setValue(group.endDate);
-        this.form.controls['budgeted'].setValue(group.budgeted);
-        this.form.controls['dateRange'].setValue(group.dateRange);
-        this.form.controls['dateRangeAmount'].setValue(group.dateRangeAmount);
       });
     } else {
       this.group = new MoneyTransactionGroup();
@@ -119,12 +103,7 @@ export class MoneyTransactionGroupFormComponent implements OnInit {
       this.form.value.name,
       this.form.value.groupTypes,
       this.group == null ? [] : this.group.qualifiers,
-      this.form.value.accountIds,
-      this.form.value.startDate,
-      this.form.value.endDate,
-      this.form.value.budgeted,
-      this.form.value.dateRange,
-      this.form.value.dateRangeAmount
+      this.form.value.accountIds
     ).subscribe(group => {
       window.location.href = '/money/transaction-group/' + group.id;
     })

@@ -64,6 +64,9 @@ public class BaseIntegrationTest extends BaseTest {
     protected BudgetRepository budgetRepository;
 
     @Autowired
+    protected HistoricalBudgetValueRepository historicalBudgetValueRepository;
+
+    @Autowired
     protected IsinRepository isinRepository;
 
     @Autowired
@@ -134,6 +137,7 @@ public class BaseIntegrationTest extends BaseTest {
         securityPriceRepository.deleteAll();
         securityRepository.deleteAll();
         moneyTransactionRepository.deleteAll();
+        historicalBudgetValueRepository.deleteAll();
         budgetRepository.deleteAll();
         transactionGroupRepository.deleteAll();
         historicalMoneyHoldingValueRepository.deleteAll();

@@ -59,32 +59,6 @@
               </mat-error>
             }
           </mat-form-field>
-          <mat-form-field appearance="fill" class="full-width">
-            <mat-label>{{ 'money/transaction-group/budgeted' | translate }}</mat-label>
-            <input type="number" [attr.data-cy]="'budgeted'" matInput formControlName="budgeted">
-          </mat-form-field>
-          <mat-form-field class="half-width">
-            <mat-label>{{'start-date' | translate}}</mat-label>
-            <input matInput [matDatepicker]="pickerStartDate" [attr.data-cy]="'start-date'" formControlName="startDate">
-            <mat-hint>MM/DD/YYYY</mat-hint>
-            @if (form.value['startDate']) {
-              <mat-icon matIconSuffix (click)="form.controls['startDate'].setValue(null);" class="clickable">close</mat-icon>
-            }
-            <mat-datepicker-toggle matIconSuffix [for]="pickerStartDate"></mat-datepicker-toggle>
-            <mat-datepicker #pickerStartDate></mat-datepicker>
-          </mat-form-field>
-          <mat-form-field class="full-width">
-            <mat-label>{{ 'money/transaction-group/date-range' | translate }}</mat-label>
-            <mat-select formControlName="dateRange" [attr.data-cy]="'date-range'">
-              @for (dateRange of Util.getBudgetDateRanges(); track dateRange) {
-                <mat-option [value]="dateRange">{{ dateRange }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="fill" class="full-width">
-            <mat-label>{{ 'money/transaction-group/date-range-amount' | translate }}</mat-label>
-            <input type="number" matInput [attr.data-cy]="'date-range-amount'" formControlName="dateRangeAmount">
-          </mat-form-field>
         }
         @if (nameInEdit) {
           <div>

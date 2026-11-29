@@ -9,6 +9,7 @@ import org.tikito.controller.request.CreateOrUpdateMoneyTransactionGroupRequest;
 import org.tikito.dto.money.HistoricalBudgetValueDto;
 import org.tikito.dto.money.MoneyTransactionFilter;
 import org.tikito.dto.money.MoneyTransactionGroupDto;
+import org.tikito.service.money.BudgetService;
 import org.tikito.service.money.MoneyTransactionGroupService;
 
 import java.util.List;
@@ -18,9 +19,12 @@ import java.util.List;
 @Transactional
 public class MoneyTransactionGroupController {
     private final MoneyTransactionGroupService groupService;
+    private final BudgetService budgetService;
 
-    public MoneyTransactionGroupController(final MoneyTransactionGroupService groupService) {
+    public MoneyTransactionGroupController(final MoneyTransactionGroupService groupService,
+                                           final BudgetService budgetService) {
         this.groupService = groupService;
+        this.budgetService = budgetService;
     }
 
     @GetMapping
@@ -46,12 +50,12 @@ public class MoneyTransactionGroupController {
 
     @PostMapping("/historical-budget-values")
     public ResponseEntity<List<HistoricalBudgetValueDto>> getHistoricalBudgets(final AuthUser authUser, @Valid final MoneyTransactionFilter filter) {
-        return ResponseEntity.ok(groupService.getHistoricalBudgets(authUser.getId(), filter.getStartDate(), filter.getEndDate()));
+        return ResponseEntity.ok(budgetService.getHistoricalBudgets(authUser.getId(), filter.getStartDate(), filter.getEndDate()));
     }
 
     @GetMapping("/recalculate-historical-budget")
     public ResponseEntity<Void> recalculateHistoricalBudget(final AuthUser authUser) {
-        groupService.recalculateHistoricalBudget(authUser.getId());
+        budgetService.recalculateHistoricalBudget(authUser.getId());
         return ResponseEntity.ok().build();
     }
 }

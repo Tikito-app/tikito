@@ -4,11 +4,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
-import org.tikito.dto.DateRange;
 import org.tikito.dto.money.MoneyTransactionGroupQualifierDto;
 import org.tikito.dto.money.MoneyTransactionGroupType;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
@@ -22,9 +20,4 @@ public class CreateOrUpdateMoneyTransactionGroupRequest extends CreateOrUpdateRe
     private List<@NotNull MoneyTransactionGroupQualifierDto> qualifiers;
     @NotNull
     private Set<@NotNull Long> accountIds;
-    private LocalDate startDate;
-    private LocalDate endDate;
-    private DateRange dateRange;
-    private Integer dateRangeAmount;
-    private Double budgeted;
 }

@@ -69,6 +69,7 @@ export class MoneyBudgetFormComponent implements OnInit {
 
   reset() {
     this.form = new FormGroup({
+      name: new FormControl<string>('', Validators.required),
       groupId: new FormControl<number | null>(null, Validators.required),
       budgeted: new FormControl<number | null>(null, Validators.required),
       dateRange: new FormControl<string | null>(null, Validators.required),
@@ -80,6 +81,7 @@ export class MoneyBudgetFormComponent implements OnInit {
       this.api.getBudget(this.budgetId).subscribe(budget => {
         this.budget = budget;
         this.form.setValue({
+          name: budget.name,
           groupId: budget.groupId,
           budgeted: budget.budgeted,
           dateRange: budget.dateRange,
@@ -100,6 +102,7 @@ export class MoneyBudgetFormComponent implements OnInit {
     }
     this.api.createOrUpdateBudget(
       this.budgetId == 0 ? null : this.budgetId,
+      this.form.value.name,
       this.form.value.groupId,
       this.form.value.startDate,
       this.form.value.endDate,

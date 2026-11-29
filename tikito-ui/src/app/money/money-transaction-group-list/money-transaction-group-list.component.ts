@@ -27,7 +27,6 @@ import {PaginatorComponent} from "../../components/paginator/paginator.component
 import {AuthService} from "../../service/auth.service";
 import {MatCard, MatCardHeader} from "@angular/material/card";
 import {Util} from "../../util";
-import {CurrencyComponent} from "../../components/currency/currency.component";
 import {MoneySettingsMenuComponent} from "../money-settings-menu/money-settings-menu.component";
 
 @Component({
@@ -53,7 +52,6 @@ import {MoneySettingsMenuComponent} from "../money-settings-menu/money-settings-
     TranslatePipe,
     MatCard,
     MatCardHeader,
-    CurrencyComponent,
     MoneySettingsMenuComponent
 ],
     templateUrl: './money-transaction-group-list.component.html',
@@ -62,7 +60,7 @@ import {MoneySettingsMenuComponent} from "../money-settings-menu/money-settings-
     providers: [TranslatePipe]
 })
 export class MoneyTransactionGroupListComponent implements AfterViewInit {
-  displayedColumns: string[] = ['name', 'budgeted'];
+  displayedColumns: string[] = ['name'];
   dataSource: MatTableDataSource<MoneyTransactionGroup>;
   moneyTransactionGroups: MoneyTransactionGroup[] = [];
   accountId: number;

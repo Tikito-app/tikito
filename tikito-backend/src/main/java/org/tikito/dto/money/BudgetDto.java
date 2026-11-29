@@ -14,6 +14,7 @@ public class BudgetDto {
     private long id;
     private long userId;
     private long groupId;
+    private String name;
     private LocalDate startDate;
     private LocalDate endDate;
     private DateRange dateRange;

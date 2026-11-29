@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.tikito.dto.DateRange;
-import org.tikito.dto.money.MoneyTransactionGroupDto;
+import org.tikito.dto.money.BudgetDto;
 import org.tikito.entity.money.HistoricalBudgetValue;
 import org.tikito.entity.money.MoneyTransaction;
 import org.tikito.repository.HistoricalBudgetValueRepository;
@@ -34,26 +34,27 @@ public class BudgetValueService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void generateValues(final long userId, final MoneyTransactionGroupDto group) {
-        log.info("Recalculating historical budget for {}", group.getId());
+    public void generateValues(final long userId, final BudgetDto budget) {
+        log.info("Recalculating historical budget for {}", budget.getId());
 
-        final LocalDate endDate = incrementByDateRange(group.getEndDate() == null ? timeService.now().plusYears(2) : group.getEndDate(), group.getDateRange(), 1);
         final Map<String, List<MoneyTransaction>> transactionsPerDateRange = new HashMap<>();
         final List<HistoricalBudgetValue> values = new ArrayList<>();
+        final List<MoneyTransaction> groupTransactions = moneyTransactionRepository.findByGroupId(budget.getGroupId());
 
-        moneyTransactionRepository
-                .findByGroupId(group.getId())
-                .forEach(transaction -> {
-                    final String dateRangeString = getDateRangeString(LocalDate.ofInstant(transaction.getTimestamp(), ZoneId.systemDefault()), group.getDateRange());
-                    transactionsPerDateRange.putIfAbsent(dateRangeString, new ArrayList<>());
-                    transactionsPerDateRange.get(dateRangeString).add(transaction);
-                });
+        groupTransactions.forEach(transaction -> {
+            final String dateRangeString = getDateRangeString(LocalDate.ofInstant(transaction.getTimestamp(), ZoneId.systemDefault()), budget.getDateRange());
+            transactionsPerDateRange.putIfAbsent(dateRangeString, new ArrayList<>());
+            transactionsPerDateRange.get(dateRangeString).add(transaction);
+        });
 
-        for (LocalDate currentDate = group.getStartDate();
+        final LocalDate startDate = getStartDate(budget, groupTransactions);
+        final LocalDate endDate = incrementByDateRange(budget.getEndDate() == null ? timeService.now().plusYears(2) : budget.getEndDate(), budget.getDateRange(), 1);
+
+        for (LocalDate currentDate = startDate;
              !currentDate.isAfter(endDate);
-             currentDate = incrementByDateRange(currentDate, group.getDateRange(), 1)) {
-            final String dateRangeString = getDateRangeString(currentDate, group.getDateRange());
-            final HistoricalBudgetValue value = new HistoricalBudgetValue(userId, group, currentDate);
+             currentDate = incrementByDateRange(currentDate, budget.getDateRange(), 1)) {
+            final String dateRangeString = getDateRangeString(currentDate, budget.getDateRange());
+            final HistoricalBudgetValue value = new HistoricalBudgetValue(userId, budget, currentDate);
 
             if (transactionsPerDateRange.containsKey(dateRangeString)) {
                 final List<MoneyTransaction> transactions = transactionsPerDateRange.get(dateRangeString);
@@ -65,8 +66,27 @@ public class BudgetValueService {
 
         log.info("Persisting {} budget values", values.size());
 
-        historicalBudgetValueRepository.deleteByUserIdAndGroupId(userId, group.getId());
+        historicalBudgetValueRepository.deleteByUserIdAndBudgetId(userId, budget.getId());
         historicalBudgetValueRepository.saveAllAndFlush(values);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void deleteValues(final long userId, final long budgetId) {
+        historicalBudgetValueRepository.deleteByUserIdAndBudgetId(userId, budgetId);
+    }
+
+    /**
+     * The budget's own start date, or when it has none, the date of the first transaction in its group (or today).
+     */
+    private LocalDate getStartDate(final BudgetDto budget, final List<MoneyTransaction> groupTransactions) {
+        if (budget.getStartDate() != null) {
+            return budget.getStartDate();
+        }
+        return groupTransactions
+                .stream()
+                .map(transaction -> LocalDate.ofInstant(transaction.getTimestamp(), ZoneId.systemDefault()))
+                .min(Comparator.naturalOrder())
+                .orElse(timeService.now());
     }
 
     private void apply(final HistoricalBudgetValue value, final MoneyTransaction transaction) {

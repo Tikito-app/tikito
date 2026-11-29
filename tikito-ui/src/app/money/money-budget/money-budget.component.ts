@@ -1,6 +1,6 @@
 import {AfterViewInit, ChangeDetectionStrategy, Component, ViewChild} from '@angular/core';
 import {TranslatePipe} from "@ngx-translate/core";
-import {MatCard, MatCardContent, MatCardHeader} from "@angular/material/card";
+import {MatCard, MatCardHeader} from "@angular/material/card";
 import {
   MatCell,
   MatCellDef,
@@ -26,8 +26,6 @@ import {CurrencyComponent} from "../../components/currency/currency.component";
 import {MoneyApi} from "../../api/money-api";
 import {AuthService} from "../../service/auth.service";
 import Budget from "../../dto/money/budget";
-import MoneyTransactionGroup from "../../dto/money/money-transaction-group";
-import {forkJoin} from "rxjs";
 
 @Component({
   selector: 'app-money-budget',
@@ -35,7 +33,6 @@ import {forkJoin} from "rxjs";
     TranslatePipe,
     MatCard,
     MatCardHeader,
-    MatCardContent,
     MatTable,
     MatColumnDef,
     MatHeaderCell,
@@ -61,10 +58,9 @@ import {forkJoin} from "rxjs";
   providers: [TranslatePipe]
 })
 export class MoneyBudgetComponent implements AfterViewInit {
-  displayedColumns: string[] = ['group', 'budgeted', 'dateRange', 'startDate', 'endDate'];
+  displayedColumns: string[] = ['name', 'budgeted', 'dateRange', 'startDate', 'endDate'];
   dataSource: MatTableDataSource<Budget>;
   budgets: Budget[] = [];
-  groupsById = new Map<number, MoneyTransactionGroup>();
   loaded = false;
 
   @ViewChild(PaginatorComponent) paginator: PaginatorComponent;
@@ -76,11 +72,10 @@ export class MoneyBudgetComponent implements AfterViewInit {
 
   ngAfterViewInit() {
     this.authService.onSystemReady(() => {
-      forkJoin([this.api.getBudgets(), this.api.getMoneyTransactionGroups()]).subscribe(([budgets, groups]) => {
-        groups.forEach(group => this.groupsById.set(group.id, group));
+      this.api.getBudgets().subscribe(budgets => {
         this.budgets = budgets;
         this.dataSource = new MatTableDataSource<Budget>(budgets);
-        this.dataSource.filterPredicate = (budget, filter) => this.getGroupName(budget).toLowerCase().includes(filter);
+        this.dataSource.filterPredicate = (budget, filter) => (budget.name ?? '').toLowerCase().includes(filter);
         this.loaded = true;
         setTimeout(() => {
           if (this.paginator) {
@@ -89,10 +84,6 @@ export class MoneyBudgetComponent implements AfterViewInit {
         });
       });
     });
-  }
-
-  getGroupName(budget: Budget): string {
-    return this.groupsById.get(budget.groupId)?.name ?? '';
   }
 
   applyFilter(event: Event) {

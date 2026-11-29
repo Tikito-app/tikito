@@ -240,6 +240,8 @@
   "money-settings/budget": "Бюджет",
   "money/budget/introduction-text": "Бюджетів ще немає. Натисніть кнопку +, щоб створити бюджет для однієї з ваших груп транзакцій.",
   "money/budget/group": "Група транзакцій",
+  "money/budget/name": "Назва",
+  "money/budget/name-required": "Потрібна назва",
   "money/budget/create-budget": "Створити бюджет",
   "money/budget/edit-budget": "Редагувати бюджет",
   "money/budget/group-required": "Потрібна група транзакцій",

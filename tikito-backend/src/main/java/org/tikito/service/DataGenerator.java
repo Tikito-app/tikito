@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.tikito.controller.request.CreateOrUpdateLoanPartRequest;
 import org.tikito.controller.request.CreateOrUpdateLoanRequest;
+import org.tikito.controller.request.CreateOrUpdateBudgetRequest;
 import org.tikito.controller.request.CreateOrUpdateMoneyTransactionGroupRequest;
 import org.tikito.dto.DateRange;
 import org.tikito.dto.loan.LoanInterestDto;
@@ -26,6 +27,7 @@ import org.tikito.exception.EmailAlreadyExistsException;
 import org.tikito.exception.PasswordNotLongEnoughException;
 import org.tikito.repository.*;
 import org.tikito.service.money.MoneyHoldingService;
+import org.tikito.service.money.BudgetService;
 import org.tikito.service.money.MoneyTransactionGroupService;
 import org.tikito.service.security.SecurityHoldingService;
 
@@ -49,6 +51,7 @@ public class DataGenerator {
 
     private final SecurityTransactionRepository securityTransactionRepository;
     private final MoneyTransactionGroupService moneyTransactionGroupService;
+    private final BudgetService budgetService;
     private final LocalDate NOW = LocalDate.now();
     private final LocalDate FIVE_YEARS_AGO = NOW.minusDays(365 * 5);
     private final AccountRepository accountRepository;
@@ -74,6 +77,7 @@ public class DataGenerator {
 
     public DataGenerator(final SecurityTransactionRepository securityTransactionRepository,
                          final MoneyTransactionGroupService moneyTransactionGroupService,
+                         final BudgetService budgetService,
                          final AccountRepository accountRepository,
                          final UserAccountService userAccountService,
                          final MoneyTransactionRepository moneyTransactionRepository,
@@ -90,6 +94,7 @@ public class DataGenerator {
                          final EntityManager entityManager) {
         this.securityTransactionRepository = securityTransactionRepository;
         this.moneyTransactionGroupService = moneyTransactionGroupService;
+        this.budgetService = budgetService;
 
         this.accountRepository = accountRepository;
         this.moneyTransactionRepository = moneyTransactionRepository;
@@ -138,7 +143,7 @@ public class DataGenerator {
         moneyHoldingService.recalculateHistoricalHoldingValues(USER_ID, SAVINGS_ACCOUNT.getId());
         moneyHoldingService.recalculateAggregatedHistoricalHoldingValues(USER_ID);
 
-        moneyTransactionGroupService.recalculateHistoricalBudget(USER_ID);
+        budgetService.recalculateHistoricalBudget(USER_ID);
         loanValueService.generateLoanValues(USER_ID, loanSetup.loanId());
 
         cacheService.refreshCurrencies();
@@ -362,13 +367,17 @@ public class DataGenerator {
         request.setAccountIds(accountIds);
         request.setQualifiers(new ArrayList<>(List.of(
                 new MoneyTransactionGroupQualifierDto(null, null, MoneyTransactionGroupQualifierType.INCLUDES, counterpartyQualifier, MoneyTransactionField.COUNTERPARTY_NAME))));
+        final long groupId = moneyTransactionGroupService.createOrUpdateGroup(USER_ID, request).getId();
         if (budgeted != null) {
-            request.setBudgeted(budgeted);
-            request.setDateRange(DateRange.MONTH);
-            request.setDateRangeAmount(-1);
-            request.setStartDate(FIVE_YEARS_AGO);
+            final CreateOrUpdateBudgetRequest budgetRequest = new CreateOrUpdateBudgetRequest();
+            budgetRequest.setName(name);
+            budgetRequest.setGroupId(groupId);
+            budgetRequest.setBudgeted(budgeted);
+            budgetRequest.setDateRange(DateRange.MONTH);
+            budgetRequest.setDateRangeAmount(-1);
+            budgetRequest.setStartDate(FIVE_YEARS_AGO);
+            budgetService.createOrUpdateBudget(USER_ID, budgetRequest);
         }
-        moneyTransactionGroupService.createOrUpdateGroup(USER_ID, request);
     }
 
     /**

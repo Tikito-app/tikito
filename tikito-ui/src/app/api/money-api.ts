@@ -55,12 +55,7 @@ export class MoneyApi {
                                       name: string,
                                       groupTypes: MoneyTransactionGroupType[],
                                       qualifiers: MoneyTransactionGroupQualifier[],
-                                      accountIds: number[],
-                                      startDate: string,
-                                      endDate: string,
-                                      budgeted: number,
-                                      dateRange: DateRange,
-                                      dateRangeAmount: number): Observable<MoneyTransactionGroup> {
+                                      accountIds: number[]): Observable<MoneyTransactionGroup> {
     return this.http.httpPost<MoneyTransactionGroup>(new HttpRequestData()
       .withUrl('/api/money/transactions-group')
       .withBody({
@@ -69,11 +64,6 @@ export class MoneyApi {
         groupTypes: groupTypes,
         qualifiers: qualifiers,
         accountIds: accountIds,
-        startDate: startDate,
-        endDate: endDate,
-        budgeted: budgeted,
-        dateRange: Util.emptyToNull(dateRange),
-        dateRangeAmount: Util.emptyToNull(dateRangeAmount),
       }));
   }
 
@@ -88,6 +78,7 @@ export class MoneyApi {
   }
 
   createOrUpdateBudget(id: number | null,
+                       name: string,
                        groupId: number,
                        startDate: string,
                        endDate: string,
@@ -98,6 +89,7 @@ export class MoneyApi {
       .withUrl('/api/money/budget')
       .withBody({
         id: id,
+        name: name,
         groupId: groupId,
         startDate: Util.toLocalDate(startDate),
         endDate: Util.toLocalDate(endDate),

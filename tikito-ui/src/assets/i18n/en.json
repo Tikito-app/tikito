@@ -246,6 +246,8 @@
   "money-settings/budget": "Budget",
   "money/budget/introduction-text": "No budgets yet. Use the + button to create a budget for one of your transaction groups.",
   "money/budget/group": "Transaction group",
+  "money/budget/name": "Name",
+  "money/budget/name-required": "A name is required",
   "money/budget/create-budget": "Create budget",
   "money/budget/edit-budget": "Edit budget",
   "money/budget/group-required": "A transaction group is required",

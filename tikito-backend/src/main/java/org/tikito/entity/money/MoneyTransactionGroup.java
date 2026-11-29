@@ -4,14 +4,12 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.tikito.dto.DateRange;
 import org.tikito.dto.export.MoneyTransactionGroupExportDto;
 import org.tikito.dto.money.MoneyTransactionGroupDto;
 import org.tikito.dto.money.MoneyTransactionGroupType;
 import org.tikito.entity.Account;
 import org.tikito.entity.loan.Loan;
 
-import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -45,13 +43,6 @@ public class MoneyTransactionGroup {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "loan_id")
     private Loan loan;
-
-    private LocalDate startDate;
-    private LocalDate endDate;
-    @Enumerated(EnumType.STRING)
-    private DateRange dateRange;
-    private Integer dateRangeAmount; // -1 for infinite
-    private Double budgeted;
 
     public MoneyTransactionGroup(final MoneyTransactionGroupDto dto) {
         this.userId = dto.getUserId();
@@ -91,12 +82,7 @@ public class MoneyTransactionGroup {
                         .stream()
                         .map(MoneyTransactionGroupQualifier::toDto)
                         .toList(),
-                accountIds,
-                startDate,
-                endDate,
-                dateRange,
-                dateRangeAmount,
-                budgeted);
+                accountIds);
     }
 
     public MoneyTransactionGroupExportDto toExportDto(final Map<Long, Account> accountsById) {

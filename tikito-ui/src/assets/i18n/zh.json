@@ -240,6 +240,8 @@
   "money-settings/budget": "预算",
   "money/budget/introduction-text": "还没有预算。使用 + 按钮为您的某个交易组创建预算。",
   "money/budget/group": "交易组",
+  "money/budget/name": "名称",
+  "money/budget/name-required": "需要填写名称",
   "money/budget/create-budget": "创建预算",
   "money/budget/edit-budget": "编辑预算",
   "money/budget/group-required": "需要选择交易组",

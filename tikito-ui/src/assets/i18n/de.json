@@ -240,6 +240,8 @@
   "money-settings/budget": "Budget",
   "money/budget/introduction-text": "Noch keine Budgets. Verwenden Sie die Schaltfläche +, um ein Budget für eine Ihrer Transaktionsgruppen zu erstellen.",
   "money/budget/group": "Transaktionsgruppe",
+  "money/budget/name": "Name",
+  "money/budget/name-required": "Ein Name ist erforderlich",
   "money/budget/create-budget": "Budget erstellen",
   "money/budget/edit-budget": "Budget bearbeiten",
   "money/budget/group-required": "Eine Transaktionsgruppe ist erforderlich",

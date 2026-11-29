@@ -8,7 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.tikito.dto.money.HistoricalBudgetValueDto;
-import org.tikito.dto.money.MoneyTransactionGroupDto;
+import org.tikito.dto.money.BudgetDto;
 
 import java.time.LocalDate;
 
@@ -21,22 +21,25 @@ public class HistoricalBudgetValue {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private long userId;
+    private long budgetId;
     private long groupId;
     private LocalDate date;
     private double budgeted;
     private double spent;
 
-    public HistoricalBudgetValue(final long userId, final MoneyTransactionGroupDto group, final LocalDate date) {
+    public HistoricalBudgetValue(final long userId, final BudgetDto budget, final LocalDate date) {
         this.userId = userId;
-        this.groupId = group.getId();
+        this.budgetId = budget.getId();
+        this.groupId = budget.getGroupId();
         this.date = date;
-        this.budgeted = group.getBudgeted();
+        this.budgeted = budget.getBudgeted();
     }
 
     public HistoricalBudgetValueDto toDto() {
         return new HistoricalBudgetValueDto(
                 id,
                 userId,
+                budgetId,
                 groupId,
                 date,
                 budgeted,

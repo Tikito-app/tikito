@@ -11,9 +11,9 @@
     <mat-card>
       <mat-card-header>
         <table mat-table [dataSource]="dataSource" class="full-width">
-          <ng-container matColumnDef="group">
-            <th mat-header-cell *matHeaderCellDef>{{'money/budget/group' | translate}}</th>
-            <td mat-cell *matCellDef="let element">{{getGroupName(element)}}</td>
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>{{'money/budget/name' | translate}}</th>
+            <td mat-cell *matCellDef="let element">{{element.name}}</td>
           </ng-container>
           <ng-container matColumnDef="budgeted">
             <th mat-header-cell *matHeaderCellDef>{{'money/transaction-group/budgeted' | translate}}</th>

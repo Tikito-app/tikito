@@ -19,6 +19,7 @@ public class Budget {
     private Long id;
     private long userId;
     private long groupId;
+    private String name;
     private LocalDate startDate;
     private LocalDate endDate;
     @Enumerated(EnumType.STRING)
@@ -35,6 +36,7 @@ public class Budget {
                 id,
                 userId,
                 groupId,
+                name,
                 startDate,
                 endDate,
                 dateRange,

@@ -240,6 +240,8 @@
   "money-settings/budget": "Budget",
   "money/budget/introduction-text": "Nessun budget ancora. Usa il pulsante + per creare un budget per uno dei tuoi gruppi di transazioni.",
   "money/budget/group": "Gruppo di transazioni",
+  "money/budget/name": "Nome",
+  "money/budget/name-required": "È richiesto un nome",
   "money/budget/create-budget": "Crea budget",
   "money/budget/edit-budget": "Modifica budget",
   "money/budget/group-required": "È richiesto un gruppo di transazioni",

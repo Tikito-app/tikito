@@ -139,21 +139,6 @@ public class MoneyStepDefinitions extends BaseStepDefinitions {
                 return "accountIds";
             }
         }
-        if (expectedMap.containsKey("startDate") && !Objects.equals(LocalDate.parse(expectedMap.get("startDate")), persisted.getStartDate())) {
-            return "startDate";
-        }
-        if (expectedMap.containsKey("endDate") && !Objects.equals(LocalDate.parse(expectedMap.get("endDate")), persisted.getEndDate())) {
-            return "endDate";
-        }
-        if (expectedMap.containsKey("dateRange") && DateRange.valueOf(expectedMap.get("dateRange")) != persisted.getDateRange()) {
-            return "dateRange";
-        }
-        if (expectedMap.containsKey("dateRangeAmount") && Integer.parseInt(expectedMap.get("dateRangeAmount")) != persisted.getDateRangeAmount()) {
-            return "dateRangeAmount";
-        }
-        if (expectedMap.containsKey("budgeted") && Double.parseDouble(expectedMap.get("budgeted")) != persisted.getBudgeted()) {
-            return "budgeted";
-        }
         return null;
     }
 

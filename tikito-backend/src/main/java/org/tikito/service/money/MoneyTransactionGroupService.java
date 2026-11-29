@@ -10,24 +10,19 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.tikito.controller.request.CreateOrUpdateMoneyTransactionGroupRequest;
 import org.tikito.dto.AccountDto;
-import org.tikito.dto.money.HistoricalBudgetValueDto;
 import org.tikito.dto.money.MoneyTransactionGroupDto;
 import org.tikito.entity.Account;
 import org.tikito.entity.Job;
-import org.tikito.entity.money.HistoricalBudgetValue;
 import org.tikito.entity.money.MoneyTransaction;
 import org.tikito.entity.money.MoneyTransactionGroup;
 import org.tikito.entity.money.MoneyTransactionGroupQualifier;
 import org.tikito.repository.AccountRepository;
-import org.tikito.repository.HistoricalBudgetValueRepository;
 import org.tikito.repository.MoneyTransactionGroupRepository;
 import org.tikito.repository.MoneyTransactionRepository;
-import org.tikito.service.BudgetValueService;
 import org.tikito.service.JobFactoryService;
 import org.tikito.service.job.JobProcessor;
 import org.tikito.service.job.JobType;
 
-import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -41,23 +36,17 @@ public class MoneyTransactionGroupService implements JobProcessor {
     private final MoneyTransactionGroupRepository moneyTransactionGroupRepository;
     private final AccountRepository accountRepository;
     private final MoneyTransactionRepository moneyTransactionRepository;
-    private final HistoricalBudgetValueRepository historicalBudgetValueRepository;
-    private final BudgetValueService budgetValueService;
     private final JobFactoryService jobFactoryService;
     private final BudgetService budgetService;
 
     public MoneyTransactionGroupService(final MoneyTransactionGroupRepository moneyTransactionGroupRepository,
                                         final AccountRepository accountRepository,
                                         final MoneyTransactionRepository moneyTransactionRepository,
-                                        final HistoricalBudgetValueRepository historicalBudgetValueRepository,
-                                        final BudgetValueService budgetValueService,
                                         final JobFactoryService jobFactoryService,
                                         final BudgetService budgetService) {
         this.moneyTransactionGroupRepository = moneyTransactionGroupRepository;
         this.accountRepository = accountRepository;
         this.moneyTransactionRepository = moneyTransactionRepository;
-        this.historicalBudgetValueRepository = historicalBudgetValueRepository;
-        this.budgetValueService = budgetValueService;
         this.jobFactoryService = jobFactoryService;
         this.budgetService = budgetService;
     }
@@ -87,11 +76,6 @@ public class MoneyTransactionGroupService implements JobProcessor {
         group.getQualifiers().clear();
         group.setGroupTypes(request.getGroupTypes());
         group.setAccountIds(new HashSet<>(request.getAccountIds()));
-        group.setStartDate(request.getStartDate());
-        group.setEndDate(request.getEndDate());
-        group.setDateRange(request.getDateRange());
-        group.setDateRangeAmount(request.getDateRangeAmount());
-        group.setBudgeted(request.getBudgeted());
 
         if (request.getQualifiers() != null) {
             request.getQualifiers()
@@ -104,11 +88,7 @@ public class MoneyTransactionGroupService implements JobProcessor {
                             qualifier.getTransactionField()))
                     .forEach(qualifier -> group.getQualifiers().add(qualifier));
         }
-        final MoneyTransactionGroupDto dto = moneyTransactionGroupRepository.saveAndFlush(group).toDto();
-        if (hasBudget(dto)) {
-            budgetValueService.generateValues(userId, dto);
-        }
-        return dto;
+        return moneyTransactionGroupRepository.saveAndFlush(group).toDto();
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -139,36 +119,12 @@ public class MoneyTransactionGroupService implements JobProcessor {
         generateJobsAfterGrouping(transactions, userId);
     }
 
-    public List<HistoricalBudgetValueDto> getHistoricalBudgets(final long userId, final LocalDate startDate, final LocalDate endDate) {
-        return historicalBudgetValueRepository
-                .findByUserIdDateBetween(userId, startDate, endDate)
-                .stream()
-                .map(HistoricalBudgetValue::toDto)
-                .toList();
-    }
-
-    public void recalculateHistoricalBudget(final long userId) {
-        moneyTransactionGroupRepository
-                .findByUserId(userId)
-                .stream()
-                .filter(this::hasBudget)
-                .map(MoneyTransactionGroup::toDto)
-                .forEach(group -> budgetValueService.generateValues(userId, group));
-    }
-
     private void generateJobsAfterGrouping(final List<MoneyTransaction> transactions, final long userId) {
         transactions.stream()
                 .map(MoneyTransaction::getLoanId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet())
                 .forEach(loanId -> jobFactoryService.addJob(Job.loan(RECALCULATE_LOAN, loanId, userId).build()));
-    }
-
-    private boolean hasBudget(final MoneyTransactionGroup group) {
-        return group.getBudgeted() != null &&
-                group.getDateRange() != null &&
-                group.getDateRangeAmount() != null &&
-                group.getStartDate() != null;
     }
 
     private void groupTransaction(final MoneyTransaction transaction, final List<MoneyTransactionGroup> groups, final Map<String, AccountDto> accountsByAccountNumber) {
@@ -254,13 +210,6 @@ public class MoneyTransactionGroupService implements JobProcessor {
     private boolean clusterAppliesToTransaction(final String value, final String qualifier) {
         final double score = new JaccardSimilarity().apply(value, qualifier);
         return score > 0.6;
-    }
-
-    private boolean hasBudget(final MoneyTransactionGroupDto dto) {
-        return dto.getBudgeted() != null &&
-                dto.getDateRange() != null &&
-                dto.getDateRangeAmount() != null &&
-                dto.getStartDate() != null;
     }
 
     @Override

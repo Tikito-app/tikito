@@ -15,6 +15,8 @@ import {
   goto,
   gotoAccounts,
   gotoGroupsAndBudget,
+  gotoBudgets,
+  createBudget,
   gotoImport,
   gotoLoans,
   importFile,
@@ -66,7 +68,7 @@ test.describe('Tikito Application Tests', () => {
     await clickPlusButton(page);
     await click(page, 'edit-group');
 
-    await createMoneyGroup(page, 'Groceries', 'MONEY', '-400', '01-01-2000', 'MONTH', '1');
+    await createMoneyGroup(page, 'Groceries', 'MONEY');
     await clickPlusButton(page);
     await createMoneyGroupQualifier(page, 'Description', 'Includes', 'test');
 
@@ -74,7 +76,7 @@ test.describe('Tikito Application Tests', () => {
     await clickPlusButton(page);
     await click(page, 'edit-group');
 
-    await createMoneyGroup(page, 'Linear loan group', 'LOAN', null, null, null, null);
+    await createMoneyGroup(page, 'Linear loan group', 'LOAN');
     await clickPlusButton(page);
     await createMoneyGroupQualifier(page, 'Description', 'Includes', 'test');
 
@@ -82,9 +84,13 @@ test.describe('Tikito Application Tests', () => {
     await clickPlusButton(page);
     await click(page, 'edit-group');
 
-    await createMoneyGroup(page, 'Annuity loan group', 'LOAN', null, null, null, null);
+    await createMoneyGroup(page, 'Annuity loan group', 'LOAN');
     await clickPlusButton(page);
     await createMoneyGroupQualifier(page, 'Description', 'Includes', 'test');
+
+    await gotoBudgets(page);
+    await clickPlusButton(page);
+    await createBudget(page, 'Monthly groceries', 'Groceries', '-400', '01-01-2000', 'MONTH', '1');
   });
 
 
