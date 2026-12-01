@@ -42,6 +42,9 @@
 
 
   "overview/extended-overview-message": "欢迎使用Tikito。您将在此处看到所有资产的概览。如果您需要任何帮助，请参阅<a href=\"http://tikito.org/documentation\" target=\"_blank\">文档</a>。",
+  "overview/budget/title": "未来 12 个月的预算",
+  "overview/budget/empty": "未来 12 个月还没有预算。请在此创建：",
+  "overview/budget/other": "其他",
   "overview/loan/amount-remaining": "剩余",
   "overview/loan/amount-paid": "已支付",
   "overview/loan/interest-paid": "利息",

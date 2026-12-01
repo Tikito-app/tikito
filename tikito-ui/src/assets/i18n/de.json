@@ -42,6 +42,9 @@
 
 
   "overview/extended-overview-message": "Willkommen bei Tikito. Hier sehen Sie eine Übersicht über all Ihre Vermögenswerte. Wenn Sie Hilfe benötigen, lesen Sie die <a href=\"http://tikito.org/documentation\" target=\"_blank\">Dokumentation</a>.",
+  "overview/budget/title": "Budget für die nächsten 12 Monate",
+  "overview/budget/empty": "Noch keine Budgets für die nächsten 12 Monate. Erstellen Sie eines unter",
+  "overview/budget/other": "Sonstiges",
   "overview/loan/amount-remaining": "Verbleibend",
   "overview/loan/amount-paid": "Bezahlt",
   "overview/loan/interest-paid": "Zinsen",

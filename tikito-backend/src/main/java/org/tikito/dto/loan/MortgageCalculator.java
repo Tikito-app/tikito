@@ -21,14 +21,22 @@ public class MortgageCalculator extends LoanValueCalculator {
 
 
     /**
-     * Returns the annuiteit (repayment + interest) to be paid. The interest is calculated over the remaining amount of
-     * the loan. Although we initially calculate the annuiteit here based on the standard formula, we later add the
-     * remaining amount not yet paid to the repayment. So the final annuiteit = repayment + interest + remaining_not_yet_paid_repayment.
+     * Returns the payment for one period, split in the scheduled repayment and the interest.
+     * <p>
+     * The repayment follows the original schedule and does not depend on missed payments: it is the annuiteit minus the
+     * interest over the scheduled balance, so all scheduled repayments add up to exactly the loan amount. Repayments
+     * that were missed earlier are not part of it; they are already part of the amount that should have been repaid
+     * in total (adding them here as well would count them twice and make that total grow exponentially).
+     * <p>
+     * The interest, on the other hand, is calculated over the actual remaining amount, because the part of the loan
+     * that has not been repaid yet still costs interest.
+     *
+     * @param scheduledRepaymentSoFar the total repayment that should have been done in the periods before this one
      */
-    public static RangedPayment calculateMonthlyTotalPaymentAmount(final DateRange dateRange, final LoanPart loanPart, final LoanInterest interest, final double remainingAmountNotYetPaid) {
+    public static RangedPayment calculateMonthlyTotalPaymentAmount(final DateRange dateRange, final LoanPart loanPart, final LoanInterest interest, final double scheduledRepaymentSoFar) {
         return switch (loanPart.getLoanType()) {
             case GENERIC, STUDENT -> null;
-            case MORTGAGE_ANNUITEIT -> calculateMonthlyTotalPaymentAmountAnnuity(dateRange, loanPart, interest, remainingAmountNotYetPaid);
+            case MORTGAGE_ANNUITEIT -> calculateMonthlyTotalPaymentAmountAnnuity(dateRange, loanPart, interest, scheduledRepaymentSoFar);
             case MORTGAGE_LINEAR -> calculateMonthlyTotalPaymentAmountLinear(dateRange, loanPart, interest);
         };
     }
@@ -42,15 +50,16 @@ public class MortgageCalculator extends LoanValueCalculator {
         return new RangedPayment(repayment, interestPaid);
     }
 
-    public static RangedPayment calculateMonthlyTotalPaymentAmountAnnuity(final DateRange dateRange, final LoanPart loanPart, final LoanInterest interest, final double remainingAmountNotYetPaid) {
+    public static RangedPayment calculateMonthlyTotalPaymentAmountAnnuity(final DateRange dateRange, final LoanPart loanPart, final LoanInterest interest, final double scheduledRepaymentSoFar) {
         // todo: what if the interest changes over time. Does the annuiteit also changes?
         // duration is from the start of the interest, until to end of the loan
         final int dateRangeAmountPerPeriod = getDateRangeAmountPerPeriod(dateRange);
         final long amountOfPeriodsInDateRange = Util.getChronoUnit(dateRange).between(interest.getStartDate(), loanPart.getEndDate());
         final double interestPerDateRangeMultiplier = interest.getAmount() / 100 / dateRangeAmountPerPeriod;
         final double annuiteit = calculateAnnuiteit(loanPart.getAmount(), interestPerDateRangeMultiplier, amountOfPeriodsInDateRange);
+        final double scheduledInterest = (loanPart.getAmount() - scheduledRepaymentSoFar) * interestPerDateRangeMultiplier;
         final double interestPaid = loanPart.getRemainingAmount() * interestPerDateRangeMultiplier;
-        final double repayment = annuiteit - interestPaid + remainingAmountNotYetPaid;
+        final double repayment = annuiteit - scheduledInterest;
         return new RangedPayment(repayment, interestPaid);
     }
 

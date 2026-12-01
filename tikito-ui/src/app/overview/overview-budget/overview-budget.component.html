@@ -1,0 +1,7 @@
+<h2>{{'overview/budget/title' | translate}}</h2>
+@if (loaded && !hasValues) {
+  <p>{{'overview/budget/empty' | translate}} <a routerLink="/money/budget">{{'money-settings/budget' | translate}}</a></p>
+}
+@if (hasValues) {
+  <div echarts [options]="chartOption" class="full-width" style="height: 360px;" [attr.data-cy]="'overview-budget-chart'"></div>
+}

@@ -126,6 +126,83 @@ class BudgetServiceTest extends BaseIntegrationTest {
         assertTrue(remaining.stream().allMatch(value -> value.getBudgetId() == second.getId()));
     }
 
+    @Test
+    void testEndDateIsInclusiveAndNotExtended() {
+        final CreateOrUpdateBudgetRequest request = request(null, TRANSACTION_GROUP_REGEX.getId(), 1200.0);
+        request.setStartDate(LocalDate.of(2027, 7, 1));
+        request.setEndDate(LocalDate.of(2027, 7, 31));
+        budgetService.createOrUpdateBudget(DEFAULT_USER_ACCOUNT.getId(), request);
+
+        final List<HistoricalBudgetValueDto> values = budgetService.getHistoricalBudgets(DEFAULT_USER_ACCOUNT.getId(), null, null);
+        assertEquals(1, values.size());
+        assertEquals(LocalDate.of(2027, 7, 1), values.getFirst().getDate());
+    }
+
+    @Test
+    void testYearlyBudgetIsAnchoredOnStartDate() {
+        final List<LocalDate> dates = datesOf(budget(DateRange.YEAR, LocalDate.of(2026, 12, 2), LocalDate.of(2029, 1, 1)));
+        assertEquals(List.of(LocalDate.of(2026, 12, 2), LocalDate.of(2027, 12, 2), LocalDate.of(2028, 12, 2)), dates);
+    }
+
+    @Test
+    void testMonthlyBudgetIsAnchoredOnStartDate() {
+        final List<LocalDate> dates = datesOf(budget(DateRange.MONTH, LocalDate.of(2026, 12, 2), LocalDate.of(2027, 12, 1)));
+        assertEquals(12, dates.size());
+        assertTrue(dates.stream().allMatch(date -> date.getDayOfMonth() == 2));
+        assertEquals(LocalDate.of(2026, 12, 2), dates.getFirst());
+        assertEquals(LocalDate.of(2027, 11, 2), dates.getLast());
+    }
+
+    @Test
+    void testMonthlyBudgetAtEndOfMonthDoesNotDrift() {
+        final List<LocalDate> dates = datesOf(budget(DateRange.MONTH, LocalDate.of(2027, 1, 31), LocalDate.of(2027, 4, 29)));
+        assertEquals(List.of(LocalDate.of(2027, 1, 31), LocalDate.of(2027, 2, 28), LocalDate.of(2027, 3, 31)), dates);
+    }
+
+    @Test
+    void testWeeklyBudgetIsAnchoredOnStartDate() {
+        // 2026-12-02 is a Wednesday
+        final List<LocalDate> dates = datesOf(budget(DateRange.WEEK, LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 30)));
+        assertEquals(List.of(LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 16), LocalDate.of(2026, 12, 23), LocalDate.of(2026, 12, 30)), dates);
+    }
+
+    @Test
+    void testOnceBudgetHasSingleValue() {
+        final List<LocalDate> dates = datesOf(budget(DateRange.ONCE, LocalDate.of(2026, 12, 2), null));
+        assertEquals(List.of(LocalDate.of(2026, 12, 2)), dates);
+    }
+
+    @Test
+    void testSpentIsSummedPerAnchoredPeriod() {
+        final BudgetDto budget = budget(DateRange.MONTH, LocalDate.of(2026, 12, 2), LocalDate.of(2027, 2, 1));
+        final List<HistoricalBudgetValueDto> values = budgetService.getHistoricalBudgets(DEFAULT_USER_ACCOUNT.getId(), null, null)
+                .stream()
+                .filter(value -> value.getBudgetId() == budget.getId())
+                .sorted(java.util.Comparator.comparing(HistoricalBudgetValueDto::getDate))
+                .toList();
+
+        assertEquals(2, values.size());
+        assertEquals(-50.0, values.get(0).getSpent(), 0.0001);
+        assertEquals(-40.0, values.get(1).getSpent(), 0.0001);
+    }
+
+    private BudgetDto budget(final DateRange dateRange, final LocalDate startDate, final LocalDate endDate) {
+        final CreateOrUpdateBudgetRequest request = request(null, TRANSACTION_GROUP_REGEX.getId(), 130.0);
+        request.setDateRange(dateRange);
+        request.setStartDate(startDate);
+        request.setEndDate(endDate);
+        return budgetService.createOrUpdateBudget(DEFAULT_USER_ACCOUNT.getId(), request);
+    }
+
+    private List<LocalDate> datesOf(final BudgetDto budget) {
+        return budgetService.getHistoricalBudgets(DEFAULT_USER_ACCOUNT.getId(), null, null)
+                .stream()
+                .filter(value -> value.getBudgetId() == budget.getId())
+                .map(HistoricalBudgetValueDto::getDate)
+                .sorted()
+                .toList();
+    }
+
     private static CreateOrUpdateBudgetRequest request(final Long id, final long groupId, final double budgeted) {
         final CreateOrUpdateBudgetRequest request = new CreateOrUpdateBudgetRequest();
         request.setId(id);

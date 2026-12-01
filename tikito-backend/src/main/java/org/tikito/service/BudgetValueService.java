@@ -11,11 +11,8 @@ import org.tikito.entity.money.MoneyTransaction;
 import org.tikito.repository.HistoricalBudgetValueRepository;
 import org.tikito.repository.MoneyTransactionRepository;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.temporal.TemporalAdjusters;
-import java.time.temporal.WeekFields;
 import java.util.*;
 
 @Service
@@ -33,35 +30,41 @@ public class BudgetValueService {
         this.timeService = timeService;
     }
 
+    /**
+     * Generates one value per period, where every period is anchored on the budget's start date: a yearly budget
+     * starting on 2026-12-02 gets values on 2026-12-02, 2027-12-02, ...; a monthly one on the 2nd of every month and a
+     * weekly one on the same weekday every week. The spent amount of a value is the sum of the group's transactions
+     * from that value's date up to (not including) the next one. A ONCE or ALL budget gets a single value.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void generateValues(final long userId, final BudgetDto budget) {
         log.info("Recalculating historical budget for {}", budget.getId());
 
-        final Map<String, List<MoneyTransaction>> transactionsPerDateRange = new HashMap<>();
-        final List<HistoricalBudgetValue> values = new ArrayList<>();
         final List<MoneyTransaction> groupTransactions = moneyTransactionRepository.findByGroupId(budget.getGroupId());
-
-        groupTransactions.forEach(transaction -> {
-            final String dateRangeString = getDateRangeString(LocalDate.ofInstant(transaction.getTimestamp(), ZoneId.systemDefault()), budget.getDateRange());
-            transactionsPerDateRange.putIfAbsent(dateRangeString, new ArrayList<>());
-            transactionsPerDateRange.get(dateRangeString).add(transaction);
-        });
-
         final LocalDate startDate = getStartDate(budget, groupTransactions);
-        final LocalDate endDate = incrementByDateRange(budget.getEndDate() == null ? timeService.now().plusYears(2) : budget.getEndDate(), budget.getDateRange(), 1);
+        // the end date is inclusive: a budget ending on 2027-07-31 has its last value in July 2027 at the latest
+        final LocalDate endDate = budget.getEndDate() == null ? timeService.now().plusYears(2) : budget.getEndDate();
+        final List<HistoricalBudgetValue> values = new ArrayList<>();
 
-        for (LocalDate currentDate = startDate;
-             !currentDate.isAfter(endDate);
-             currentDate = incrementByDateRange(currentDate, budget.getDateRange(), 1)) {
-            final String dateRangeString = getDateRangeString(currentDate, budget.getDateRange());
-            final HistoricalBudgetValue value = new HistoricalBudgetValue(userId, budget, currentDate);
-
-            if (transactionsPerDateRange.containsKey(dateRangeString)) {
-                final List<MoneyTransaction> transactions = transactionsPerDateRange.get(dateRangeString);
-                transactions.forEach(transaction -> apply(value, transaction));
+        for (int period = 0; ; period++) {
+            final LocalDate periodStart = getPeriodStart(startDate, budget.getDateRange(), period);
+            if (periodStart.isAfter(endDate)) {
+                break;
             }
+            // the last period of a budget with an end date stops at that end date
+            final LocalDate nextPeriodStart = getPeriodStart(startDate, budget.getDateRange(), period + 1);
+            final LocalDate periodEndExclusive = budget.getEndDate() != null && nextPeriodStart.isAfter(endDate) ? endDate.plusDays(1) : nextPeriodStart;
 
+            final HistoricalBudgetValue value = new HistoricalBudgetValue(userId, budget, periodStart);
+            groupTransactions
+                    .stream()
+                    .filter(transaction -> isWithin(transaction, periodStart, periodEndExclusive))
+                    .forEach(transaction -> apply(value, transaction));
             values.add(value);
+
+            if (isSinglePeriod(budget.getDateRange())) {
+                break;
+            }
         }
 
         log.info("Persisting {} budget values", values.size());
@@ -93,23 +96,27 @@ public class BudgetValueService {
         value.setSpent(value.getSpent() + transaction.getNormalizedAmount());
     }
 
-    private LocalDate incrementByDateRange(final LocalDate date, final DateRange dateRange, final int amount) {
+    /**
+     * The start of the given period, always computed from the start date itself so a monthly budget starting on the
+     * 31st stays on the 31st (or the last day of a shorter month) instead of drifting to the 28th.
+     */
+    static LocalDate getPeriodStart(final LocalDate startDate, final DateRange dateRange, final int period) {
         return switch (dateRange) {
-            case YEAR, ALL -> date.plusYears(amount).withDayOfYear(1);
-            case MONTH -> date.plusMonths(amount).withDayOfMonth(1);
-            case WEEK -> date.plusWeeks(amount).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-            case DAY -> date.plusDays(amount);
-            case ONCE -> date.minusYears(9999); // once implies to deal with once, todo: check if this works
+            case YEAR -> startDate.plusYears(period);
+            case MONTH -> startDate.plusMonths(period);
+            case WEEK -> startDate.plusWeeks(period);
+            case DAY -> startDate.plusDays(period);
+            // a single period without an end of its own
+            case ONCE, ALL -> period == 0 ? startDate : LocalDate.MAX;
         };
     }
 
-    private String getDateRangeString(final LocalDate date, final DateRange dateRange) {
-        return switch (dateRange) {
-            case YEAR -> Integer.toString(date.getYear());
-            case MONTH -> date.getMonthValue() + "-" + date.getYear();
-            case WEEK -> date.get(WeekFields.of(Locale.getDefault()).weekOfYear()) + "-" + date.getYear();
-            case DAY -> date.getDayOfMonth() + "-" + date.getMonthValue() + "-" + date.getYear();
-            case ALL, ONCE -> "";
-        };
+    private static boolean isSinglePeriod(final DateRange dateRange) {
+        return dateRange == DateRange.ONCE || dateRange == DateRange.ALL;
+    }
+
+    private static boolean isWithin(final MoneyTransaction transaction, final LocalDate fromInclusive, final LocalDate toExclusive) {
+        final LocalDate date = LocalDate.ofInstant(transaction.getTimestamp(), ZoneId.systemDefault());
+        return !date.isBefore(fromInclusive) && date.isBefore(toExclusive);
     }
 }

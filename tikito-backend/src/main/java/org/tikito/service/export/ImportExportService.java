@@ -14,6 +14,7 @@ import org.tikito.repository.*;
 import org.tikito.service.money.MoneyImportService;
 import org.tikito.service.security.SecurityImportService;
 
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +61,8 @@ public class ImportExportService {
         export.setAccounts(new ArrayList<>(
                 accountsById.values()
                         .stream()
+                        // accountsById is a HashMap, so sort to get the same export order (creation order) every time
+                        .sorted(Comparator.comparing(Account::getId))
                         .map(account -> account.toExportDto(currenciesById))
                         .toList()));
 

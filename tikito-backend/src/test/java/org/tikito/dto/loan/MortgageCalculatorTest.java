@@ -81,7 +81,7 @@ class MortgageCalculatorTest extends BaseTest {
 
 //        loanPart.setRemainingAmount(152729);
 //
-//        final AnnuiteitMortgageCalculator.RangedPayment payment2 = AnnuiteitMortgageCalculator.calculateMonthlyTotalPaymentAmount(loanPart, interest1);
+//        final AnnuiteitMortgageCalculator.RangedPayment payment2 = AnnuiteitMortgageCalculator.calculateMonthlyTotalPaymentAmount(loanPart, interest1, 0);
 //        assertDoubleEquals(1931, payment2.getTotal(), 0);
 //        assertDoubleEquals(1931, payment2.getRepayment(), 0);
 //        assertDoubleEquals(1931, payment2.getInterest(), 0);

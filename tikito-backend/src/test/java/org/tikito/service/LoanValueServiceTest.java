@@ -307,6 +307,35 @@ class LoanValueServiceTest extends BaseIntegrationTest {
         service.generateLoanValues(DEFAULT_USER_ACCOUNT.getId(), loan.getId());
     }
 
+    @Test
+    void generateLoanValues_given_30YearAnnuity_and_noPaymentsRegistered_repaidGraduallyInsteadOfAtOnce() {
+        final LocalDate startDate = LocalDate.now().minusMonths(24).withDayOfMonth(1);
+        final LocalDate endDate = startDate.plusYears(30);
+        final Loan loan = generateLoan(DateRange.MONTH, startDate, endDate, 700_000, 3.5);
+
+        service.generateLoanValues(DEFAULT_USER_ACCOUNT.getId(), loan.getId());
+        final List<LoanValue> values = loanValueRepository.findAll()
+                .stream()
+                .sorted(java.util.Comparator.comparing(LoanValue::getDate))
+                .toList();
+
+        // the missed payments of the past are caught up in the first simulated period, after that it is paid gradually
+        final List<LoanValue> simulated = values.stream().filter(LoanValue::isSimulated).toList();
+        assertTrue(simulated.getFirst().getLoanPaid() < 100_000, "backlog of 2 years can't be more than 100k but was " + simulated.getFirst().getLoanPaid());
+        assertTrue(simulated.stream().skip(1).allMatch(value -> value.getLoanPaidThisPeriod() < 10_000), "no single period should repay (nearly) everything");
+
+        // after 10 years of the 30 there is still most of the loan left
+        final LoanValue afterTenYears = values.stream().filter(value -> !value.getDate().isBefore(startDate.plusYears(10))).findFirst().orElseThrow();
+        assertTrue(afterTenYears.getAmountRemaining() > 500_000, "remaining after 10 years was " + afterTenYears.getAmountRemaining());
+
+        // nothing is ever "un-paid" and it is fully paid exactly at the end
+        for (int i = 1; i < values.size(); i++) {
+            assertTrue(values.get(i).getLoanPaid() >= values.get(i - 1).getLoanPaid() - 0.01);
+        }
+        assertDoubleEquals(0, values.getLast().getAmountRemaining(), 2);
+        assertDoubleEquals(700_000, values.getLast().getLoanPaid(), 2);
+    }
+
     private void assertLoanValue(final double amountRemaining, final double loanPaid, final double loanPaidThisPeriod, final double interestRemaining, final double interestPaid, final double interestPaidThisPeriod, final LoanValue value) {
 
         assertDoubleEquals(amountRemaining, value.getAmountRemaining(), 4);

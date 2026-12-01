@@ -125,7 +125,7 @@ public class LoanValueService implements JobProcessor {
             for (final LoanPart loanPart : currentLinkedValue.getLoanParts()) {
                 final LoanInterest interest = getInterestOrDefault(currentLinkedValue.getDate(), loanPart);
                 final LoanValue value = new LoanValue(previousValuesPerLoanPartId.get(loanPart.getId()), currentLinkedValue.getDate());
-                final MortgageCalculator.RangedPayment monthlyPayment = MortgageCalculator.calculateMonthlyTotalPaymentAmount(dateRange, loanPart, interest, totalRepaymentShouldBeDonePerPart.get(loanPart.getId()) - value.getLoanPaid());
+                final MortgageCalculator.RangedPayment monthlyPayment = MortgageCalculator.calculateMonthlyTotalPaymentAmount(dateRange, loanPart, interest, totalRepaymentShouldBeDonePerPart.get(loanPart.getId()));
 
                 // already paid everything?
                 if (value.getAmountRemaining() <= 0) {
@@ -139,8 +139,8 @@ public class LoanValueService implements JobProcessor {
                 }
 
                 // we do min(), because if we paid too much for one month, we don't need to pay the full repayment this month.
-                totalRepaymentShouldBeDonePerPart.compute(loanPart.getId(), (partId, v) -> Math.min(loanPart.getAmount(), v + monthlyPayment.getRepayment()));
-                remainingInterestNotYetPaidPerPart.compute(loanPart.getId(), (partId, v) -> v + monthlyPayment.getInterest());
+                totalRepaymentShouldBeDonePerPart.compute(loanPart.getId(), (_, v) -> Math.min(loanPart.getAmount(), v + monthlyPayment.getRepayment()));
+                remainingInterestNotYetPaidPerPart.compute(loanPart.getId(), (_, v) -> v + monthlyPayment.getInterest());
 
                 final double remainingInterestNotYetPaidForThisPart = remainingInterestNotYetPaidPerPart.get(loanPart.getId());
                 final double interestPaidThisPeriod = Math.min(remainingInterestNotYetPaidForThisPart, amountPaidThisPeriod);
@@ -182,7 +182,7 @@ public class LoanValueService implements JobProcessor {
                                       final double totalToBePaidThisPeriod) {
         // calculate interest paid this month. First deduct the remaining interest left
         amountPaidThisPeriod -= interestPaidThisPeriod;
-        final double remainingInterestNotYetPaidForThisPart = remainingInterestNotYetPaidPerPart.compute(loanPart.getId(), (partId, v) -> v - interestPaidThisPeriod);
+        final double remainingInterestNotYetPaidForThisPart = remainingInterestNotYetPaidPerPart.compute(loanPart.getId(), (_, v) -> v - interestPaidThisPeriod);
         value.setInterestPaidThisPeriod(interestPaidThisPeriod);
         value.setInterestPaid(value.getInterestPaid() + interestPaidThisPeriod);
         value.setInterestRemaining(remainingInterestNotYetPaidForThisPart);
@@ -243,7 +243,7 @@ public class LoanValueService implements JobProcessor {
             value.setAmountRemaining(value.getAmountRemaining() - repaymentForThisPart);
             loanPart.setRemainingAmount(loanPart.getRemainingAmount() - repaymentForThisPart);
             amountPaidThisPeriod -= repaymentForThisPart;
-            totalRepaymentShouldBeDonePerPart.compute(loanPart.getId(), (partId, v) -> v + repaymentForThisPart);
+            totalRepaymentShouldBeDonePerPart.compute(loanPart.getId(), (_, v) -> v + repaymentForThisPart);
         }
     }
 

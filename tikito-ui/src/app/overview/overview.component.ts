@@ -15,6 +15,7 @@ import {FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {Moment} from "moment";
 import {LoanApi} from "../api/loan-api";
 import {OverviewLoanComponent} from "./overview-loan/overview-loan.component";
+import {OverviewBudgetComponent} from "./overview-budget/overview-budget.component";
 import {LoanValue} from "../dto/loan-value";
 import {TranslatePipe, TranslateService} from "@ngx-translate/core";
 import {MoneyHolding} from "../dto/money-holding";
@@ -28,6 +29,7 @@ import {AssetType} from "../dto/asset-type";
     FormsModule,
     ReactiveFormsModule,
     OverviewLoanComponent,
+    OverviewBudgetComponent,
     TranslatePipe,
     CurrencyComponent
 ],

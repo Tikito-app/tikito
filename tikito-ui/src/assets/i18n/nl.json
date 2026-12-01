@@ -42,6 +42,9 @@
 
 
   "overview/extended-overview-message": "Welkom bij Tikito. Hier zie je een overzicht van al je bezittingen. Als je hulp nodig heeft, bekijk dan de <a href=\"http://tikito.org/documentation\" target=\"_blank\">documentatie</a>.",
+  "overview/budget/title": "Budget voor de komende 12 maanden",
+  "overview/budget/empty": "Nog geen budgetten voor de komende 12 maanden. Maak er een aan onder",
+  "overview/budget/other": "Overig",
   "overview/loan/amount-remaining": "Resterend",
   "overview/loan/amount-paid": "Betaald",
   "overview/loan/interest-paid": "rente",

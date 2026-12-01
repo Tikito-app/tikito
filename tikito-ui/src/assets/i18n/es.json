@@ -42,6 +42,9 @@
 
 
   "overview/extended-overview-message": "Bienvenido a Tikito. Aquí verá un resumen de todos sus activos. Si necesita ayuda, consulte la <a href=\"http://tikito.org/documentation\" target=\"_blank\">documentación</a>.",
+  "overview/budget/title": "Presupuesto para los próximos 12 meses",
+  "overview/budget/empty": "Aún no hay presupuestos para los próximos 12 meses. Cree uno en",
+  "overview/budget/other": "Otros",
   "overview/loan/amount-remaining": "Restante",
   "overview/loan/amount-paid": "Pagado",
   "overview/loan/interest-paid": "intereses",
