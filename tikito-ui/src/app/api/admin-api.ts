@@ -132,4 +132,10 @@ export class AdminApi {
       .withRequestMethod(HttpRequestMethod.GET)
       .withUrl('/api/money/transactions-group/recalculate-historical-budget'))
   }
+
+  recalculateLoans() {
+    return this.http.basicHttpRequest(new HttpRequestData()
+      .withRequestMethod(HttpRequestMethod.GET)
+      .withUrl('/api/loan/recalculate'))
+  }
 }

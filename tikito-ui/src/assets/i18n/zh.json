@@ -294,6 +294,7 @@
   "admin/money/recalculate-historical-value": "重新计算历史价值",
   "admin/money/group-transactions": "分组交易",
   "admin/money/recalculate-historical-budget-values": "重新计算历史预算值",
+  "admin/money/recalculate-loans": "Recalculate loans",
 
   "admin/security": "证券",
   "admin/security/update-all": "更新全部",

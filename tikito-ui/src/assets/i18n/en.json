@@ -300,6 +300,7 @@
   "admin/money/recalculate-historical-value": "Recalculate value",
   "admin/money/group-transactions": "Group transactions",
   "admin/money/recalculate-historical-budget-values": "Recalculate budget values",
+  "admin/money/recalculate-loans": "Recalculate loans",
 
   "admin/security": "Securities",
   "admin/security/update-all": "Update all",

@@ -22,7 +22,7 @@ public interface LoanValueRepository extends JpaRepository<LoanValue, Long> {
     @Query("delete LoanValue v where v.loanPartId = :loanPartId")
     void deleteByLoanPartId(long loanPartId);
 
-    @Query("select v from LoanValue v where v.loanPartId in :loanPartIds")
+    @Query("select v from LoanValue v where v.loanPartId in :loanPartIds order by v.date asc, v.loanPartId asc")
     List<LoanValue> findByLoanPartIds(Set<Long> loanPartIds);
 
     /**

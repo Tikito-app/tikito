@@ -9,6 +9,7 @@
   </mat-form-field>
   <button mat-button color="secondary" (click)="onGroupMoneyTransactions()">{{'admin/money/group-transactions' | translate}}</button>
   <button mat-button color="secondary" (click)="onRecalculateHistoricalBudgetValue()">{{'admin/money/recalculate-historical-budget-values' | translate}}</button>
+  <button mat-button color="secondary" (click)="onRecalculateLoans()">{{'admin/money/recalculate-loans' | translate}}</button>
   @if(dataSource) {
     <mat-card>
       <mat-card-header>

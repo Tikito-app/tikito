@@ -7,6 +7,7 @@ import lombok.Setter;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.time.ZoneOffset;
 
 @Getter
@@ -28,14 +29,14 @@ public class MoneyTransactionDto {
     private double exchangeRate;
 
     public static String getUniqueKey(final MoneyTransaction transaction) {
-        return transaction.getCounterpartyAccountNumber() + "#" +
+        return Objects.toString(transaction.getCounterpartyAccountNumber(), "") + "#" +
                 LocalDate.ofInstant(transaction.getTimestamp(), ZoneOffset.UTC) + "#" +
                 transaction.getAmount() + "#" +
                 transaction.getCurrencyId();
     }
 
     public static String getUniqueKey(final MoneyTransactionImportLine line) {
-        return line.getCounterpartyAccountNumber() + "#" +
+        return Objects.toString(line.getCounterpartyAccountNumber(), "") + "#" +
                 LocalDate.ofInstant(line.getTimestamp(), ZoneOffset.UTC) + "#" +
                 line.getAmount() + "#" +
                 line.getCurrencyId();

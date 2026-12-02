@@ -297,6 +297,7 @@
   "admin/money/recalculate-historical-value": "Recalcular valor histórico",
   "admin/money/group-transactions": "Agrupar transacciones",
   "admin/money/recalculate-historical-budget-values": "Recalcular valores de presupuesto históricos",
+  "admin/money/recalculate-loans": "Recalcular préstamos",
 
   "admin/security": "Valores",
   "admin/security/update-all": "Actualizar todo",

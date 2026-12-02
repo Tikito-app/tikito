@@ -49,8 +49,9 @@ export class LoanGraphComponent implements OnInit {
     if(this.loanValues.length == 0) {
       return ;
     }
-    let firstDate = this.loanValues[0].date;
-    let lastDate = this.loanValues[this.loanValues.length - 1].date;
+    let sortedDates = this.loanValues.map(value => moment(value.date)).sort((a, b) => a.valueOf() - b.valueOf());
+    let firstDate = sortedDates[0];
+    let lastDate = sortedDates[sortedDates.length - 1];
     let dateRangeFormat = this.getDateRangeFormat();
     let firstDateToRender = moment(firstDate);
     let lastDateToRender = moment(lastDate).add(2, 'month');
@@ -96,7 +97,7 @@ export class LoanGraphComponent implements OnInit {
         let interest = 0;
         let repayment = 0;
         if (loanValuesPerDate[yesterdayFormated] != null) {
-          loanValuesPerDate[yesterdayFormated].forEach((loanValue: LoanValue) => {
+          loanValuesPerDate[yesterdayFormated].filter((loanValue: LoanValue) => loanValue.loanId == loan.id).forEach((loanValue: LoanValue) => {
             interest += loanValue.interestPaid;
             repayment += loanValue.loanPaid;
             simulated = simulated || loanValue.simulated;
@@ -211,8 +212,7 @@ export class LoanGraphComponent implements OnInit {
           return '';
         }
 
-        let param = params[0];
-        if (param.value != 0) {
+        {
           let totalInterestPaid = 0;
           let totalInterestPaidThisPeriod = 0;
           let totalRepayment = 0;

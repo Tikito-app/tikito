@@ -300,6 +300,7 @@
   "admin/money/recalculate-historical-value": "Historische waarde herberekenen",
   "admin/money/group-transactions": "Transacties groeperen",
   "admin/money/recalculate-historical-budget-values": "Budgetwaarden herberekenen",
+  "admin/money/recalculate-loans": "Leningen herberekenen",
 
   "admin/security": "Effecten",
   "admin/security/update-all": "Alles bijwerken",

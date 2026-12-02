@@ -73,8 +73,8 @@ export class LoanMoneyTransactionsListComponent implements OnInit {
 
   resetTransactions() {
     this.api.getTransactionsForLoans().subscribe(moneyTransactions => {
-      this.moneyTransactions = moneyTransactions
-      this.dataSource = new MatTableDataSource<MoneyTransaction>(moneyTransactions.reverse());
+      this.moneyTransactions = [...moneyTransactions].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      this.dataSource = new MatTableDataSource<MoneyTransaction>(this.moneyTransactions);
 
       setTimeout(() => {
         this.dataSource.paginator = this.paginator.getPaginator();

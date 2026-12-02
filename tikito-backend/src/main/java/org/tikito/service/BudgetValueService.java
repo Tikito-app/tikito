@@ -12,7 +12,7 @@ import org.tikito.repository.HistoricalBudgetValueRepository;
 import org.tikito.repository.MoneyTransactionRepository;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.*;
 
 @Service
@@ -87,7 +87,7 @@ public class BudgetValueService {
         }
         return groupTransactions
                 .stream()
-                .map(transaction -> LocalDate.ofInstant(transaction.getTimestamp(), ZoneId.systemDefault()))
+                .map(transaction -> LocalDate.ofInstant(transaction.getTimestamp(), ZoneOffset.UTC))
                 .min(Comparator.naturalOrder())
                 .orElse(timeService.now());
     }
@@ -116,7 +116,7 @@ public class BudgetValueService {
     }
 
     private static boolean isWithin(final MoneyTransaction transaction, final LocalDate fromInclusive, final LocalDate toExclusive) {
-        final LocalDate date = LocalDate.ofInstant(transaction.getTimestamp(), ZoneId.systemDefault());
+        final LocalDate date = LocalDate.ofInstant(transaction.getTimestamp(), ZoneOffset.UTC);
         return !date.isBefore(fromInclusive) && date.isBefore(toExclusive);
     }
 }

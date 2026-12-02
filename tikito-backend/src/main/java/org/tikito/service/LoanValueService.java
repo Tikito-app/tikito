@@ -55,6 +55,7 @@ public class LoanValueService implements JobProcessor {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void generateLoanValues(final long userId, final long loanId) {
+        log.info("Generating for loan {} for user {}", loanId, userId);
         final Loan loan = loanRepository.findByUserIdAndId(userId, loanId).orElseThrow();
 
         final List<MoneyTransaction> transactions = getMoneyTransactions();
@@ -109,7 +110,7 @@ public class LoanValueService implements JobProcessor {
 
             // now we fetch the total amount paid this period
             while (currentTransactionValue != null) {
-                final LocalDate transactionDate = LocalDate.ofInstant(currentTransactionValue.getTransaction().getTimestamp(), ZoneOffset.systemDefault());
+                final LocalDate transactionDate = LocalDate.ofInstant(currentTransactionValue.getTransaction().getTimestamp(), ZoneOffset.UTC);
                 final boolean transactionAfterCurrentDate = transactionDate.isAfter(currentLinkedValue.getDate());
                 if (transactionAfterCurrentDate) {
                     break;

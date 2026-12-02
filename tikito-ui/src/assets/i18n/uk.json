@@ -294,6 +294,7 @@
   "admin/money/recalculate-historical-value": "Перерахувати історичне значення",
   "admin/money/group-transactions": "Групувати транзакції",
   "admin/money/recalculate-historical-budget-values": "Перерахувати історичні бюджетні значення",
+  "admin/money/recalculate-loans": "Recalculate loans",
 
   "admin/security": "Цінні папери",
   "admin/security/update-all": "Оновити все",

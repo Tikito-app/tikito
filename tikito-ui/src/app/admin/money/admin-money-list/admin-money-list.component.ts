@@ -121,6 +121,12 @@ export class AdminMoneyListComponent implements AfterViewInit {
     });
   }
 
+  onRecalculateLoans() {
+    this.api.recalculateLoans().subscribe(() => {
+      this.dialogService.snackbar(this.translateService.instant('done'), this.translateService.instant('done'));
+    });
+  }
+
   onGroupMoneyTransactions() {
     this.api.groupMoneyTransactions().subscribe(() => {
       this.dialogService.snackbar(this.translateService.instant('done'), this.translateService.instant('done'));

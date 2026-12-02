@@ -51,6 +51,12 @@ public class LoanController {
         return ResponseEntity.ok().build();
     }
 
+    @GetMapping("/recalculate")
+    public ResponseEntity<Void> recalculateLoans(final AuthUser authUser) {
+        loanService.recalculateLoans(authUser.getId());
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/values")
     public ResponseEntity<List<LoanValueDto>> getLoanValues(final AuthUser authUser) {
         return ResponseEntity.ok(loanService.getLoanValues(authUser.getId()));

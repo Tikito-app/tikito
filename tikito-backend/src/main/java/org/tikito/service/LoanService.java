@@ -96,6 +96,13 @@ public class LoanService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    public void recalculateLoans(final long userId) {
+        loanRepository
+                .findByUserId(userId)
+                .forEach(loan -> jobFactoryService.addJob(Job.loan(JobType.RECALCULATE_LOAN, loan.getId(), userId).build()));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     public LoanDto createOrUpdateLoan(final long userId, final CreateOrUpdateLoanRequest request) {
         final Loan loan = request.isNew() ? new Loan(userId) : loanRepository.findByUserIdAndId(userId, request.getId()).orElseThrow();
         final List<MoneyTransactionGroup> groups = request.isNew() ? new ArrayList<>() : moneyTransactionGroupRepository.findAllByIdsOrLoanId(request.getGroupIds(), request.getId());
