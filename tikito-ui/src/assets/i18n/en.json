@@ -378,6 +378,7 @@
   "loan/part/amount": "Amount",
   "loan/part/remaining-amount": "Remaining amount",
   "loan/part/repayment-amount": "Repayment amount",
+  "loan/part/future-interest-amount": "Future interest",
   "loan/part/interest/amount": "Interest percentage",
   "loan/part/create": "Create loan part",
   "loan/part/money-transaction-groups": "Money groups",

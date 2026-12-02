@@ -11,9 +11,11 @@ import org.tikito.controller.request.CreateOrUpdateBudgetRequest;
 import org.tikito.dto.DateRange;
 import org.tikito.dto.money.BudgetDto;
 import org.tikito.dto.money.HistoricalBudgetValueDto;
+import org.tikito.entity.money.MoneyTransaction;
 import org.tikito.service.BaseIntegrationTest;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -174,6 +176,11 @@ class BudgetServiceTest extends BaseIntegrationTest {
 
     @Test
     void testSpentIsSummedPerAnchoredPeriod() {
+        groupedTransaction(LocalDate.of(2026, 12, 1), -10);   // before the budget starts
+        groupedTransaction(LocalDate.of(2026, 12, 2), -20);   // first day of period 1
+        groupedTransaction(LocalDate.of(2027, 1, 1), -30);    // still period 1
+        groupedTransaction(LocalDate.of(2027, 1, 2), -40);    // first day of period 2
+
         final BudgetDto budget = budget(DateRange.MONTH, LocalDate.of(2026, 12, 2), LocalDate.of(2027, 2, 1));
         final List<HistoricalBudgetValueDto> values = budgetService.getHistoricalBudgets(DEFAULT_USER_ACCOUNT.getId(), null, null)
                 .stream()
@@ -184,6 +191,14 @@ class BudgetServiceTest extends BaseIntegrationTest {
         assertEquals(2, values.size());
         assertEquals(-50.0, values.get(0).getSpent(), 0.0001);
         assertEquals(-40.0, values.get(1).getSpent(), 0.0001);
+    }
+
+    private void groupedTransaction(final LocalDate date, final double amount) {
+        final MoneyTransaction transaction = withExistingMoneyTransaction(DEFAULT_USER_ACCOUNT.getId(), DEFAULT_DEBIT_ACCOUNT.getId(),
+                date.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(), CURRENCY_EURO_ID, amount, null, "", "");
+        transaction.setGroupId(TRANSACTION_GROUP_REGEX.getId());
+        transaction.setExchangeRate(1.0);
+        moneyTransactionRepository.saveAndFlush(transaction);
     }
 
     private BudgetDto budget(final DateRange dateRange, final LocalDate startDate, final LocalDate endDate) {

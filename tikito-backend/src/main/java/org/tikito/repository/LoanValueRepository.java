@@ -25,6 +25,12 @@ public interface LoanValueRepository extends JpaRepository<LoanValue, Long> {
     @Query("select v from LoanValue v where v.loanPartId in :loanPartIds")
     List<LoanValue> findByLoanPartIds(Set<Long> loanPartIds);
 
+    /**
+     * The values that are simulated, so the payments that are still to be done. The end date is exclusive.
+     */
+    @Query("select v from LoanValue v where v.loanPartId in :loanPartIds and v.simulated = true and (:startDate is null or v.date >= :startDate) and v.date < :endDate")
+    List<LoanValue> findSimulatedBetween(Set<Long> loanPartIds, LocalDate startDate, LocalDate endDate);
+
     @Query("select v from LoanValue v where v.loanPartId in :loanPartIds and v.date <= :date order by v.date desc")
     List<LoanValue> findByLoanPartIdsAndDateBefore(Set<Long> loanPartIds, LocalDate date);
 }

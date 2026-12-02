@@ -103,6 +103,7 @@ export class LoanPartFormComponent implements OnInit {
       amount: new FormControl('', Validators.required),
       loanType: new FormControl('', Validators.required),
       repaymentAmount: new FormControl(''),
+      futureInterestAmount: new FormControl(0),
     };
     this.form = new FormGroup(group);
     this.form.controls['currencyId'].setValue(UserPreferenceService.get<string>(UserPreference.DEFAULT_CURRENCY, ''));
@@ -121,6 +122,7 @@ export class LoanPartFormComponent implements OnInit {
             this.form.controls['amount'].setValue(this.loanPart.amount);
             this.form.controls['loanType'].setValue(this.loanPart.loanType);
             this.form.controls['repaymentAmount'].setValue(this.loanPart.periodicPayment);
+            this.form.controls['futureInterestAmount'].setValue(this.loanPart.futureInterestAmount);
           }
         } else {
           this.loanPart = new LoanPart();
@@ -144,6 +146,7 @@ export class LoanPartFormComponent implements OnInit {
       this.form.value.loanType,
       this.loanPart.interests,
       this.form.value.repaymentAmount,
+      this.form.value.futureInterestAmount,
     ).subscribe(loanPart => {
       window.location.href = '/loan/' + this.loan.id + '/part/' + loanPart.id;
     })

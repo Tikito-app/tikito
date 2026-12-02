@@ -29,6 +29,7 @@ public class LoanPart {
     private double amount; // initial amount
     private double remainingAmount;
     private double periodicPayment; // e.g. annuiteit
+    private double futureInterestAmount; // interest % used when no interest is configured
     private long currencyId;
     @Enumerated(EnumType.STRING)
     private LoanType loanType;
@@ -53,6 +54,7 @@ public class LoanPart {
         this.amount = dto.getAmount();
         this.currencyId = currenciesByIsin.get(dto.getCurrency()).getId();
         this.loanType = dto.getLoanType();
+        this.futureInterestAmount = dto.getFutureInterestAmount();
         this.loan = loan;
         this.interests = new ArrayList<>(dto
                 .getInterests()
@@ -72,6 +74,7 @@ public class LoanPart {
                 amount,
                 remainingAmount,
                 periodicPayment,
+                futureInterestAmount,
                 currencyId,
                 loanType,
                 interests.stream().map(LoanInterest::toDto).toList());
@@ -85,6 +88,7 @@ public class LoanPart {
                 amount,
                 currenciesById.get(currencyId).getCurrentIsin(),
                 loanType,
+                futureInterestAmount,
                 interests.stream().map(LoanInterest::toExportDto).toList());
     }
 }

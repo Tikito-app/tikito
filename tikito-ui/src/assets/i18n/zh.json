@@ -374,6 +374,7 @@
   "loan/part/amount": "金额",
   "loan/part/remaining-amount": "剩余金额",
   "loan/part/repayment-amount": "还款金额",
+  "loan/part/future-interest-amount": "Future interest",
   "loan/part/interest/amount": "利率百分比",
   "loan/part/create": "创建贷款部分",
   "loan/part/money-transaction-groups": "货币组",

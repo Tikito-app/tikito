@@ -6,6 +6,7 @@ export class LoanValue {
   amountRemaining: number;
   interestPaid: number;
   interestPaidThisPeriod: number;
+  interestPercentage: number;
   interestRemaining: number;
   repaymentRemaining: number;
   loanPaid: number;

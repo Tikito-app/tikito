@@ -25,6 +25,7 @@ public class LoanValue {
     private double amountRemaining;
     private double interestPaid;
     private double interestPaidThisPeriod;
+    private double interestPercentage;
     private double interestRemaining;
     private double repaymentRemaining;
     private double loanPaid;
@@ -52,6 +53,7 @@ public class LoanValue {
                 amountRemaining,
                 interestPaid,
                 interestPaidThisPeriod,
+                interestPercentage,
                 interestRemaining,
                 repaymentRemaining,
                 loanPaid,

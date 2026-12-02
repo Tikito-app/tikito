@@ -374,6 +374,7 @@
   "loan/part/amount": "Сумма",
   "loan/part/remaining-amount": "Остаток суммы",
   "loan/part/repayment-amount": "Сумма погашения",
+  "loan/part/future-interest-amount": "Future interest",
   "loan/part/interest/amount": "Процентная ставка",
   "loan/part/create": "Создать часть кредита",
   "loan/part/money-transaction-groups": "Денежные группы",

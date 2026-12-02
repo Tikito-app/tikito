@@ -383,6 +383,7 @@
   "loan/part/amount": "Bedrag",
   "loan/part/remaining-amount": "Resterend bedrag",
   "loan/part/repayment-amount": "Aflossingsbedrag",
+  "loan/part/future-interest-amount": "Toekomstige rente",
   "loan/part/interest/amount": "Rentepercentage",
   "loan/part/create": "Leendeel aanmaken",
   "loan/part/money-transaction-groups": "Geldgroepen",

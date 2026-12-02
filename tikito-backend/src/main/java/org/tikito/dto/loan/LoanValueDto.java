@@ -19,6 +19,7 @@ public class LoanValueDto {
     private double amountRemaining;
     private double interestPaid;
     private double interestPaidThisPeriod;
+    private double interestPercentage;
     private double interestRemaining;
     private double repaymentRemaining;
     private double loanPaid;

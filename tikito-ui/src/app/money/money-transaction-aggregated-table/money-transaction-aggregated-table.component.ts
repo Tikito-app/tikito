@@ -5,7 +5,7 @@ import {MoneyApi} from "../../api/money-api";
 import {AuthService} from "../../service/auth.service";
 import MoneyTransactionGroup from "../../dto/money/money-transaction-group";
 import MoneyTransaction from "../../dto/money/money-transaction";
-import {HistoricalBudgetValue} from "../../dto/money/historical-budget-value";
+import {PlannedBudgetValue, PlannedBudgetValueKind} from "../../dto/money/planned-budget-value";
 import moment from "moment";
 import {Util} from "../../util";
 import {MatTableDataSource, MatTableModule} from "@angular/material/table";
@@ -54,7 +54,7 @@ export class MoneyTransactionAggregatedTableComponent implements OnInit {
   @ViewChild(PaginatorComponent) paginator: PaginatorComponent;
 
   moneyTransactions: MoneyTransaction[];
-  historicalBudgetValues: HistoricalBudgetValue[];
+  historicalBudgetValues: PlannedBudgetValue[];
   moneyTransactionGroups: MoneyTransactionGroup[] = [];
   groupsById: any;
   dataSource = new MatTableDataSource<AggregatedGroupData>([]);
@@ -123,7 +123,7 @@ export class MoneyTransactionAggregatedTableComponent implements OnInit {
         startDate = moment().subtract(1, 'year');
       }
 
-      this.api.getHistoricalBudgetValues(startDate, endDate as moment.Moment).subscribe(historicalBudgetValues => {
+      this.api.getPlannedBudgetValues(startDate, endDate as moment.Moment).subscribe(historicalBudgetValues => {
         this.historicalBudgetValues = historicalBudgetValues;
         observer.next();
       });
@@ -239,8 +239,9 @@ export class MoneyTransactionAggregatedTableComponent implements OnInit {
         if (startDate && date.isBefore(startDate)) return;
         if (endDate && date.isAfter(endDate)) return;
 
-        if(this.groupsById[budgetValue.groupId]) {
-          let groupName = this.groupsById[budgetValue.groupId].name;
+        // a loan is not a group, its planned payments are listed under the name of the loan
+        let groupName = budgetValue.kind == PlannedBudgetValueKind.LOAN ? budgetValue.name : this.groupsById[budgetValue.groupIds[0]]?.name;
+        if (groupName != null) {
           if (!dataMap[groupName]) {
             dataMap[groupName] = new AggregatedGroupData(groupName);
           }

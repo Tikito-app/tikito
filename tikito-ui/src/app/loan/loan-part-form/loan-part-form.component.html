@@ -68,6 +68,11 @@
                 <mat-icon matSuffix>amount</mat-icon>
               </mat-form-field>
             }
+            <mat-form-field appearance="fill" class="full-width">
+              <mat-label>{{ 'loan/part/future-interest-amount' | translate }}</mat-label>
+              <input type="number" [attr.data-cy]="'future-interest-amount'" matInput formControlName="futureInterestAmount">
+              <span matTextSuffix>%</span>
+            </mat-form-field>
             <mat-form-field class="half-width">
               <mat-label>{{ 'start-date' | translate }}</mat-label>
               <input matInput [matDatepicker]="pickerStartDate" formControlName="startDate" [attr.data-cy]="'start-date'">

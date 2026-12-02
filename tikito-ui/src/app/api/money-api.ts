@@ -12,7 +12,8 @@ import {MoneyTransactionGroupType} from "../dto/money-transaction-group-type";
 import {MoneyHolding} from "../dto/money-holding";
 import {DateRange} from "../dto/date-range";
 import moment from "moment";
-import {HistoricalBudgetValue} from "../dto/money/historical-budget-value";
+import {PlannedBudgetValue} from "../dto/money/planned-budget-value";
+import {HttpParams} from "@angular/common/http";
 import {Util} from "../util";
 import {HistoricalMoneyHoldingValue} from "../dto/money/historical-money-holding-value";
 import Budget from "../dto/money/budget";
@@ -178,15 +179,20 @@ export class MoneyApi {
       .withUrl('/api/money/holding'));
   }
 
-  getHistoricalBudgetValues(startDate: moment.Moment | null, endDate: moment.Moment | null): Observable<HistoricalBudgetValue[]> {
-    let startDateFormatted = (startDate == null ? '' : startDate.format('yyyy-MM-DD'));
-    let endDateFormatted = (endDate == null ? null : endDate.format('yyyy-MM-DD'));
-    return this.http.httpPostList<HistoricalBudgetValue>(HistoricalBudgetValue,
-      new HttpRequestData().withUrl('/api/money/transactions-group/historical-budget-values')
-        .withBody({
-          startDate: startDateFormatted,
-          endDate: endDateFormatted
-        }));
+  /**
+   * The budget values and the payments that are still planned for loans. The start date is inclusive, the end date
+   * exclusive. Without an end date, loan payments are limited to two years ahead.
+   */
+  getPlannedBudgetValues(startDate: moment.Moment | null, endDate: moment.Moment | null): Observable<PlannedBudgetValue[]> {
+    let params = new HttpParams();
+    if (startDate != null) {
+      params = params.set('startDate', startDate.format('YYYY-MM-DD'));
+    }
+    if (endDate != null) {
+      params = params.set('endDate', endDate.format('YYYY-MM-DD'));
+    }
+    return this.http.httpGetList<PlannedBudgetValue>(PlannedBudgetValue,
+      new HttpRequestData().withUrl('/api/money/budget/planned').withParams(params));
   }
 
   getHistoricalMoneyValues(filter: MoneyTransactionsFilter): Observable<HistoricalMoneyHoldingValue[]> {

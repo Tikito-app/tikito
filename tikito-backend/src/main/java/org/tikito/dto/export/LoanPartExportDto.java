@@ -21,5 +21,6 @@ public class LoanPartExportDto {
     private double amount;
     private String currency;
     private LoanType loanType;
+    private double futureInterestAmount;
     private List<LoanInterestExportDto> interests = new ArrayList<>();
 }

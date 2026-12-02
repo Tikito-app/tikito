@@ -42,7 +42,8 @@ export class LoanApi {
                          currencyId: number,
                          loanType: LoanType,
                          interests: LoanInterest[],
-                         repaymentAmount: number): Observable<Loan> {
+                         repaymentAmount: number,
+                         futureInterestAmount: number): Observable<Loan> {
     return this.http.httpPost<Loan>(new HttpRequestData()
       .withUrl('/api/loan/part')
       .withBody({
@@ -55,7 +56,8 @@ export class LoanApi {
         currencyId: currencyId,
         loanType: loanType,
         interests: interests,
-        repaymentAmount: repaymentAmount
+        repaymentAmount: repaymentAmount,
+        futureInterestAmount: futureInterestAmount
       }));
   }
 

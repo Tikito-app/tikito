@@ -374,6 +374,7 @@
   "loan/part/amount": "Betrag",
   "loan/part/remaining-amount": "Restbetrag",
   "loan/part/repayment-amount": "Rückzahlungsbetrag",
+  "loan/part/future-interest-amount": "Future interest",
   "loan/part/interest/amount": "Zinssatz",
   "loan/part/create": "Darlehensteil erstellen",
   "loan/part/money-transaction-groups": "Geldgruppen",

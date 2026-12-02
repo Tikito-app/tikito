@@ -6,8 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.tikito.auth.AuthUser;
 import org.tikito.controller.request.CreateOrUpdateMoneyTransactionGroupRequest;
-import org.tikito.dto.money.HistoricalBudgetValueDto;
-import org.tikito.dto.money.MoneyTransactionFilter;
 import org.tikito.dto.money.MoneyTransactionGroupDto;
 import org.tikito.service.money.BudgetService;
 import org.tikito.service.money.MoneyTransactionGroupService;
@@ -46,11 +44,6 @@ public class MoneyTransactionGroupController {
     public ResponseEntity<Void> deleteGroup(final AuthUser authUser, @PathVariable("groupId") final long groupId) {
         groupService.deleteGroup(authUser.getId(), groupId);
         return ResponseEntity.ok().build();
-    }
-
-    @PostMapping("/historical-budget-values")
-    public ResponseEntity<List<HistoricalBudgetValueDto>> getHistoricalBudgets(final AuthUser authUser, @Valid final MoneyTransactionFilter filter) {
-        return ResponseEntity.ok(budgetService.getHistoricalBudgets(authUser.getId(), filter.getStartDate(), filter.getEndDate()));
     }
 
     @GetMapping("/recalculate-historical-budget")

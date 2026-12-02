@@ -22,6 +22,7 @@ public class LoanPartDto {
     private double amount;
     private double remainingAmount;
     private double periodicPayment;
+    private double futureInterestAmount;
     private long currencyId;
     private LoanType loanType;
     private List<LoanInterestDto> interests;

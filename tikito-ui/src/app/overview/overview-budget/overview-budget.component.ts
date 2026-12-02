@@ -8,14 +8,16 @@ import moment from "moment/moment";
 import {MoneyApi} from "../../api/money-api";
 import {AuthService} from "../../service/auth.service";
 import {Util} from "../../util";
-import Budget from "../../dto/money/budget";
 import MoneyTransactionGroup from "../../dto/money/money-transaction-group";
-import {HistoricalBudgetValue} from "../../dto/money/historical-budget-value";
+import {PlannedBudgetValue, PlannedBudgetValueKind} from "../../dto/money/planned-budget-value";
 
-/** One stacked segment: the budgets of one group within one month. */
+/**
+ * One stacked segment: everything planned for one group (its budgets) or for one loan (its parts) within one month.
+ * The entries are what is listed in the tooltip.
+ */
 interface BudgetCell {
   total: number;
-  amountPerBudgetId: Map<number, number>;
+  amountPerEntry: Map<string, { label: string, amount: number }>;
 }
 
 interface GroupSeries {
@@ -64,10 +66,9 @@ export class OverviewBudgetComponent implements OnInit {
       const endDate = startDate.clone().add(OverviewBudgetComponent.MONTHS, 'months');
 
       forkJoin([
-        this.api.getBudgets(),
         this.api.getMoneyTransactionGroups(),
-        this.api.getHistoricalBudgetValues(startDate, endDate)
-      ]).subscribe(([budgets, groups, values]) => {
+        this.api.getPlannedBudgetValues(startDate, endDate)
+      ]).subscribe(([groups, values]) => {
         const months = OverviewBudgetComponent.getMonths(startDate);
         // the endpoint may return values outside the requested range, so filter them here as well
         const valuesInRange = values.filter(value => {
@@ -77,7 +78,7 @@ export class OverviewBudgetComponent implements OnInit {
 
         const series = this.buildSeries(valuesInRange, groups, months);
         this.hasValues = series.length > 0;
-        this.chartOption = this.hasValues ? this.generateGraph(series, months, budgets) : null;
+        this.chartOption = this.hasValues ? this.generateGraph(series, months) : null;
         this.loaded = true;
       });
     });
@@ -88,43 +89,55 @@ export class OverviewBudgetComponent implements OnInit {
   }
 
   /**
-   * Sums the budgeted values per transaction group per month, remembering the amount per budget for the tooltip.
-   * Groups get a color in a stable order (by name), so a group keeps its color regardless of its amount.
+   * Sums the planned values per month: per transaction group for budgets, and per loan for loan payments. Within a
+   * stacked segment the individual budgets (or loan parts) are remembered for the tooltip.
+   * Series get a color in a stable order (by name), so a series keeps its color regardless of its amount.
    */
-  buildSeries(values: HistoricalBudgetValue[], groups: MoneyTransactionGroup[], months: moment.Moment[]): GroupSeries[] {
+  buildSeries(values: PlannedBudgetValue[], groups: MoneyTransactionGroup[], months: moment.Moment[]): GroupSeries[] {
     const groupNameById = new Map(groups.map(group => [group.id, group.name]));
     const monthKeys = months.map(month => month.format('YYYY-MM'));
-    const cellsPerGroupId = new Map<number, BudgetCell[]>();
+    const entities = new Map<string, { name: string, cells: BudgetCell[] }>();
 
     values.forEach(value => {
       const monthIndex = monthKeys.indexOf(moment(value.date).format('YYYY-MM'));
       if (monthIndex < 0) {
         return;
       }
-      if (!cellsPerGroupId.has(value.groupId)) {
-        cellsPerGroupId.set(value.groupId, OverviewBudgetComponent.emptyCells());
+      const isLoan = value.kind == PlannedBudgetValueKind.LOAN;
+      const groupId = value.groupIds[0];
+      const key = isLoan ? 'loan-' + value.sourceId : 'group-' + groupId;
+      if (!entities.has(key)) {
+        entities.set(key, {
+          name: isLoan ? value.name : (groupNameById.get(groupId) ?? ('Group ' + groupId)),
+          cells: OverviewBudgetComponent.emptyCells()
+        });
       }
-      OverviewBudgetComponent.addToCell(cellsPerGroupId.get(value.groupId)![monthIndex], value.budgetId, value.budgeted);
+      const cell = entities.get(key)!.cells[monthIndex];
+      if (isLoan) {
+        value.parts.forEach(part => OverviewBudgetComponent.addToCell(cell, 'part-' + part.name, part.name, part.amount));
+      } else {
+        OverviewBudgetComponent.addToCell(cell, 'budget-' + value.sourceId, value.name, value.budgeted);
+      }
     });
 
-    const groupIds = Array.from(cellsPerGroupId.keys())
-      .sort((a, b) => (groupNameById.get(a) ?? '').localeCompare(groupNameById.get(b) ?? ''));
+    const keys = Array.from(entities.keys())
+      .sort((a, b) => entities.get(a)!.name.localeCompare(entities.get(b)!.name));
     const colors = OverviewBudgetComponent.GROUP_COLORS;
-    // all groups fit: every group gets its own slot; otherwise keep one slot free and fold the rest into "Other"
-    const coloredCount = groupIds.length <= colors.length ? groupIds.length : colors.length - 1;
+    // all fit: every series gets its own slot; otherwise keep one slot free and fold the rest into "Other"
+    const coloredCount = keys.length <= colors.length ? keys.length : colors.length - 1;
 
-    const series: GroupSeries[] = groupIds.slice(0, coloredCount).map((groupId, index) => ({
-      key: 'group-' + groupId,
-      name: groupNameById.get(groupId) ?? ('Group ' + groupId),
+    const series: GroupSeries[] = keys.slice(0, coloredCount).map((key, index) => ({
+      key: key,
+      name: entities.get(key)!.name,
       color: colors[index],
-      cells: cellsPerGroupId.get(groupId)!
+      cells: entities.get(key)!.cells
     }));
 
-    const folded = groupIds.slice(coloredCount);
+    const folded = keys.slice(coloredCount);
     if (folded.length > 0) {
       const otherCells = OverviewBudgetComponent.emptyCells();
-      folded.forEach(groupId => cellsPerGroupId.get(groupId)!.forEach((cell, monthIndex) =>
-        cell.amountPerBudgetId.forEach((amount, budgetId) => OverviewBudgetComponent.addToCell(otherCells[monthIndex], budgetId, amount))));
+      folded.forEach(key => entities.get(key)!.cells.forEach((cell, monthIndex) =>
+        cell.amountPerEntry.forEach((entry, entryKey) => OverviewBudgetComponent.addToCell(otherCells[monthIndex], key + '/' + entryKey, entry.label, entry.amount))));
       series.push({
         key: 'other',
         name: this.translateService.instant('overview/budget/other'),
@@ -135,8 +148,7 @@ export class OverviewBudgetComponent implements OnInit {
     return series;
   }
 
-  generateGraph(series: GroupSeries[], months: moment.Moment[], budgets: Budget[]) {
-    const budgetNameById = new Map(budgets.map(budget => [budget.id, budget.name]));
+  generateGraph(series: GroupSeries[], months: moment.Moment[]) {
     const translateService = this.translateService;
 
     return {
@@ -179,13 +191,12 @@ export class OverviewBudgetComponent implements OnInit {
           const group = series[params.seriesIndex];
           const cell = group.cells[params.dataIndex];
           let html = `<b>${OverviewBudgetComponent.escape(group.name)}</b> · ${OverviewBudgetComponent.escape(params.name)}<br/>`;
-          Array.from(cell.amountPerBudgetId.entries())
-            .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
-            .forEach(([budgetId, amount]) => {
-              const budgetName = budgetNameById.get(budgetId) ?? ('Budget ' + budgetId);
-              html += `${OverviewBudgetComponent.escape(budgetName)}<span style="float: right; margin-left: 20px;">${Util.currencyFormat(amount)}</span><br/>`;
+          Array.from(cell.amountPerEntry.values())
+            .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))
+            .forEach(entry => {
+              html += `${OverviewBudgetComponent.escape(entry.label)}<span style="float: right; margin-left: 20px;">${Util.currencyFormat(entry.amount)}</span><br/>`;
             });
-          if (cell.amountPerBudgetId.size > 1) {
+          if (cell.amountPerEntry.size > 1) {
             html += `<span style="border-top: 1px solid #d0cfca; display: block; margin-top: 2px;">${translateService.instant('total')}<span style="float: right; margin-left: 20px;">${Util.currencyFormat(cell.total)}</span></span>`;
           }
           return html;
@@ -195,12 +206,13 @@ export class OverviewBudgetComponent implements OnInit {
   }
 
   private static emptyCells(): BudgetCell[] {
-    return Array.from({length: OverviewBudgetComponent.MONTHS}, () => ({total: 0, amountPerBudgetId: new Map<number, number>()}));
+    return Array.from({length: OverviewBudgetComponent.MONTHS}, () => ({total: 0, amountPerEntry: new Map<string, { label: string, amount: number }>()}));
   }
 
-  private static addToCell(cell: BudgetCell, budgetId: number, amount: number) {
+  private static addToCell(cell: BudgetCell, entryKey: string, label: string, amount: number) {
     cell.total += amount;
-    cell.amountPerBudgetId.set(budgetId, (cell.amountPerBudgetId.get(budgetId) ?? 0) + amount);
+    const existing = cell.amountPerEntry.get(entryKey);
+    cell.amountPerEntry.set(entryKey, {label: label, amount: (existing?.amount ?? 0) + amount});
   }
 
   /** Budget and group names are user input and the tooltip is rendered as HTML. */

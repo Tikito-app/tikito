@@ -30,4 +30,5 @@ public class CreateOrUpdateLoanPartRequest extends CreateOrUpdateRequest {
     private Long currencyId;
     private List<LoanInterestDto> interests = new ArrayList<>();
     private Double repaymentAmount;
+    private Double futureInterestAmount;
 }

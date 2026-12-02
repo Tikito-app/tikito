@@ -14,4 +14,5 @@ export class LoanPart {
   loanType: LoanType;
   interests: LoanInterest[] = [];
   periodicPayment: number;
+  futureInterestAmount: number;
 }

@@ -380,6 +380,7 @@
   "loan/part/amount": "Cantidad",
   "loan/part/remaining-amount": "Cantidad restante",
   "loan/part/repayment-amount": "Cantidad de reembolso",
+  "loan/part/future-interest-amount": "Future interest",
   "loan/part/interest/amount": "Porcentaje de interés",
   "loan/part/create": "Crear parte del préstamo",
   "loan/part/money-transaction-groups": "Grupos de transacciones de dinero",

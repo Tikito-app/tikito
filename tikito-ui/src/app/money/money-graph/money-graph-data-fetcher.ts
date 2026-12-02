@@ -3,6 +3,7 @@ import {Observable} from "rxjs";
 import {MoneyGraphDto} from "./money-graph-dto";
 import {MoneyTransactionsFilter} from "../../dto/money/money-transactions-filter";
 import {MoneyApi} from "../../api/money-api";
+import {PlannedBudgetValue} from "../../dto/money/planned-budget-value";
 
 @Injectable({
   providedIn: 'root',
@@ -62,9 +63,10 @@ export class MoneyGraphDataFetcher {
         return;
       }
 
-      this.api.getHistoricalBudgetValues(transactionFilter.getStartDate(), transactionFilter.getEndDate()).subscribe(historicalBudgetValues => {
-        dataDto.historicalBudgetValuesInRange = historicalBudgetValues
-          .filter(value => transactionFilter.groupIds == null || transactionFilter.groupIds?.length == 0 || transactionFilter.groupIds.includes(value.groupId));
+      // the budgets and the payments that are still to be done for loans
+      this.api.getPlannedBudgetValues(transactionFilter.getStartDate(), transactionFilter.getEndDate()).subscribe(plannedBudgetValues => {
+        dataDto.historicalBudgetValuesInRange = plannedBudgetValues
+          .filter(value => PlannedBudgetValue.isInGroups(value, transactionFilter.groupIds));
         observer.next();
       });
     });

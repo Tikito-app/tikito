@@ -123,8 +123,9 @@ public class LoanValueService implements JobProcessor {
             final boolean simulate = currentLinkedValue.getDate().isAfter(now);
 
             for (final LoanPart loanPart : currentLinkedValue.getLoanParts()) {
-                final LoanInterest interest = getInterestOrDefault(currentLinkedValue.getDate(), loanPart);
+                final LoanInterest interest = getInterest(currentLinkedValue.getDate(), loanPart);
                 final LoanValue value = new LoanValue(previousValuesPerLoanPartId.get(loanPart.getId()), currentLinkedValue.getDate());
+                value.setInterestPercentage(interest.getAmount());
                 final MortgageCalculator.RangedPayment monthlyPayment = MortgageCalculator.calculateMonthlyTotalPaymentAmount(dateRange, loanPart, interest, totalRepaymentShouldBeDonePerPart.get(loanPart.getId()));
 
                 // already paid everything?
@@ -266,14 +267,6 @@ public class LoanValueService implements JobProcessor {
 
     }
 
-    private LoanInterest getInterestOrDefault(final LocalDate date, final LoanPart loanPart) {
-        try {
-            return getInterest(date, loanPart);
-        } catch (final NoSuchElementException e) {
-            return new LoanInterest(loanPart.getStartDate(), date, 0);
-        }
-    }
-
     /**
      * Generates a linked list of transactions
      */
@@ -366,6 +359,10 @@ public class LoanValueService implements JobProcessor {
                 .orElse(null);
     }
 
+    /**
+     * Returns the configured interest for this part on the specified date. If no interest is available, it will use the
+     * default amount from the part.
+     */
     private LoanInterest getInterest(final LocalDate date, final LoanPart loanPart) {
         return loanPart
                 .getInterests()
@@ -374,7 +371,7 @@ public class LoanValueService implements JobProcessor {
                         !interest.getStartDate().isAfter(date) &&
                                 !interest.getEndDate().isBefore(date))
                 .findFirst()
-                .orElseThrow();
+                .orElse(new LoanInterest(loanPart.getStartDate(), date, loanPart.getFutureInterestAmount()));
     }
 
     private String getCurrentDateRangeString(final DateRange dateRange, final LocalDate currentDate) {

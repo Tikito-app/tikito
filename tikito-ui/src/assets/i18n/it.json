@@ -373,6 +373,7 @@
   "loan/part/amount": "Importo",
   "loan/part/remaining-amount": "Importo rimanente",
   "loan/part/repayment-amount": "Importo di rimborso",
+  "loan/part/future-interest-amount": "Future interest",
   "loan/part/interest/amount": "Percentuale di interesse",
   "loan/part/create": "Crea parte del prestito",
   "loan/part/money-transaction-groups": "Gruppi di denaro",

@@ -124,6 +124,7 @@ public class LoanService {
         loanPart.setRemainingAmount(request.getAmount());
         loanPart.setLoanType(request.getLoanType());
         loanPart.setCurrencyId(request.getCurrencyId());
+        loanPart.setFutureInterestAmount(request.getFutureInterestAmount() == null ? 0 : request.getFutureInterestAmount());
         loanPart.getInterests().clear();
         loanPart.setPeriodicPayment(request.getAmount() / Math.max(1, Util.getChronoUnit(loan.getDateRange()).between(loanPart.getStartDate(), loanPart.getEndDate())));
 

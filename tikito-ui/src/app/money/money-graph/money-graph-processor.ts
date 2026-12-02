@@ -3,7 +3,7 @@ import moment from "moment/moment";
 import {MoneyBudgetTransaction} from "../../dto/money/money-budget-transaction";
 import {MoneyGraphDto} from "./money-graph-dto";
 import {MoneyTransactionsFilter, TransactionDateRange} from "../../dto/money/money-transactions-filter";
-import {HistoricalBudgetValue} from "../../dto/money/historical-budget-value";
+import {PlannedBudgetValue, PlannedBudgetValueKind} from "../../dto/money/planned-budget-value";
 import {MoneyGraphGroupInfo} from "../../dto/money/money-graph-group-info";
 import {MoneyGraphGroupKey} from "../../dto/money/money-graph-group-key";
 import MoneyTransaction from "../../dto/money/money-transaction";
@@ -49,7 +49,7 @@ export class MoneyGraphProcessor {
     if (transactionFilter.includeBudget && dataDto.historicalBudgetValuesInRange) {
       dataDto.moneyTransactionsWithBudget = dataDto.moneyTransactionsWithBudget.concat(
         dataDto.historicalBudgetValuesInRange.map(budgetValue => {
-          let groupName = dataDto.groupNameByGroupId[budgetValue.groupId]
+          let groupName = budgetValue.kind == PlannedBudgetValueKind.LOAN ? budgetValue.name : dataDto.groupNameByGroupId[budgetValue.groupIds[0]];
           return MoneyGraphProcessor.mapToMoneyBudgetTransaction(budgetValue, groupName);
         }));
     }
@@ -69,6 +69,14 @@ export class MoneyGraphProcessor {
 
         dataDto.moneyGroupsByKey[groupInfo.key] = groupInfo;
         dataDto.groupNameByGroupId[group.id] = group.name;
+      });
+
+    // loans are not groups, but just like groups they get their own series for their planned payments
+    dataDto.moneyTransactionsWithBudget
+      .filter(value => value.budgeted != null && MoneyGraphProcessor.isLoanGroupId(value.groupId))
+      .forEach(value => {
+        let groupInfo = new MoneyGraphGroupInfo(value.groupId, value.counterpartyAccountName, false, false, value.currencyId);
+        dataDto.moneyGroupsByKey[groupInfo.key] = groupInfo;
       });
   }
 
@@ -315,13 +323,27 @@ export class MoneyGraphProcessor {
     return transaction.description;
   }
 
-  static mapToMoneyBudgetTransaction(budgetValue: HistoricalBudgetValue, groupName: string): MoneyBudgetTransaction {
+  /**
+   * Loans are not transaction groups, so there is no group id for them. Their series get an id of their own, which is
+   * below -1, because -1 means "not grouped".
+   */
+  static loanGroupId(loanId: number): number {
+    return -(loanId + 1);
+  }
+
+  static isLoanGroupId(groupId: number | null | undefined): boolean {
+    return groupId != null && groupId < -1;
+  }
+
+  static mapToMoneyBudgetTransaction(budgetValue: PlannedBudgetValue, groupName: string): MoneyBudgetTransaction {
+    let isLoan = budgetValue.kind == PlannedBudgetValueKind.LOAN;
+    let groupId = isLoan ? MoneyGraphProcessor.loanGroupId(budgetValue.sourceId) : budgetValue.groupIds[0];
     let transaction = {...budgetValue} as unknown as MoneyBudgetTransaction;
     transaction.amount = budgetValue.budgeted;
     transaction.timestamp = budgetValue.date;
-    transaction.counterpartyAccountName = groupName ? groupName : ('Group ' + budgetValue.groupId);
+    transaction.counterpartyAccountName = groupName ? groupName : ('Group ' + groupId);
     transaction.budgeted = budgetValue.budgeted;
-    transaction.groupId = budgetValue.groupId;
+    transaction.groupId = groupId;
     transaction.spent = budgetValue.spent;
     return transaction;
   }
