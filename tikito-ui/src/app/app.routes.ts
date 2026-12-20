@@ -36,6 +36,7 @@ import {AdminMoneyListComponent} from "./admin/money/admin-money-list/admin-mone
 import {LoanPartFormComponent} from "./loan/loan-part-form/loan-part-form.component";
 import {LoanFormComponent} from "./loan/loan-form/loan-form.component";
 import {LoanListComponent} from "./loan/loan-list/loan-list.component";
+import {LoanHistoryComponent} from "./loan/loan-history/loan-history.component";
 import {AdminUserPreferencesComponent} from "./admin/admin-user-preferences/admin-user-preferences.component";
 import {AdminExportComponent} from "./admin/admin-export/admin-export.component";
 import {AdminImportComponent} from "./admin/admin-import/admin-import.component";
@@ -67,6 +68,7 @@ export const routes: Routes = [
 
   {path: 'loan', component: LoanListComponent, data: {menu: 'loan'}},
   {path: 'loan/:loanId', component: LoanFormComponent, data: {menu: 'loan'}},
+  {path: 'loan/:loanId/history', component: LoanHistoryComponent, data: {menu: 'loan'}},
   {path: 'loan/:loanId/part', component: LoanPartFormComponent, data: {menu: 'loan'}},
   {path: 'loan/:loanId/part/:loanPartId', component: LoanPartFormComponent, data: {menu: 'loan'}},
 

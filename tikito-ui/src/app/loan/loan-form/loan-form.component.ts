@@ -135,6 +135,10 @@ export class LoanFormComponent implements OnInit {
     }
   }
 
+  onHistoryButtonClicked() {
+    this.router.navigate(['/loan/' + this.loanId + '/history']);
+  }
+
   onAddLoanPartClicked() {
     this.router.navigate(['/loan/' + this.loan.id + '/part/create']);
   }

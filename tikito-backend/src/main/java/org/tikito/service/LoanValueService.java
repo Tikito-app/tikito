@@ -92,6 +92,10 @@ public class LoanValueService implements JobProcessor {
         final List<LoanValue> values = new ArrayList<>();
         final LocalDate now = timeService.now();
 
+        // The remaining amount is kept on the part while calculating. Start from the full amount, otherwise the
+        // outcome of a previous calculation influences the interest of this one.
+        loan.getLoanParts().forEach(part -> part.setRemainingAmount(part.getAmount()));
+
         LinkedValue currentLinkedValue = generateLinkedValues(startDate, endDate, dateRange, loan.getLoanParts());
         LinkedTransactionValue currentTransactionValue = generateLinkedMoneyValues(transactions);
 
@@ -99,6 +103,9 @@ public class LoanValueService implements JobProcessor {
             log.warn("No start date found in parts for loan {}", loan.getId());
             return;
         }
+
+        // the amount of payments that still have to be done per part, including the current period
+        final Map<Long, Long> periodsRemainingPerPart = countPeriodsPerPart(currentLinkedValue);
 
         // this is the amount that someone could be behind on interest
         final Map<Long, Double> remainingInterestNotYetPaidPerPart = loan.getLoanParts().stream().collect(Collectors.toMap(LoanPart::getId, (ignore) -> 0.0));
@@ -127,7 +134,8 @@ public class LoanValueService implements JobProcessor {
                 final LoanInterest interest = getInterest(currentLinkedValue.getDate(), loanPart);
                 final LoanValue value = new LoanValue(previousValuesPerLoanPartId.get(loanPart.getId()), currentLinkedValue.getDate());
                 value.setInterestPercentage(interest.getAmount());
-                final MortgageCalculator.RangedPayment monthlyPayment = MortgageCalculator.calculateMonthlyTotalPaymentAmount(dateRange, loanPart, interest, totalRepaymentShouldBeDonePerPart.get(loanPart.getId()));
+                final MortgageCalculator.RangedPayment monthlyPayment = MortgageCalculator.calculateMonthlyTotalPaymentAmount(dateRange, loanPart, interest, totalRepaymentShouldBeDonePerPart.get(loanPart.getId()), periodsRemainingPerPart.get(loanPart.getId()));
+                periodsRemainingPerPart.computeIfPresent(loanPart.getId(), (_, v) -> v - 1);
 
                 // already paid everything?
                 if (value.getAmountRemaining() <= 0) {
@@ -174,6 +182,14 @@ public class LoanValueService implements JobProcessor {
         loanRepository.saveAndFlush(loan);
 
         log.info("Persisted {} values", list.size());
+    }
+
+    private Map<Long, Long> countPeriodsPerPart(final LinkedValue first) {
+        final Map<Long, Long> periodsPerPart = new HashMap<>();
+        for (LinkedValue linkedValue = first; linkedValue != null; linkedValue = linkedValue.getNext()) {
+            linkedValue.getLoanParts().forEach(part -> periodsPerPart.merge(part.getId(), 1L, Long::sum));
+        }
+        return periodsPerPart;
     }
 
     private double processPartPayment(double amountPaidThisPeriod,
@@ -318,6 +334,20 @@ public class LoanValueService implements JobProcessor {
 
             dateRangedString = currentDateRangeString;
             previousDate = currentDate;
+        }
+
+        // The last period is only complete if the end date is the last day of that period. Without this, the last
+        // payment of e.g. a mortgage ending on the last day of a month would be missing. For days, the end date is
+        // exclusive (as in ChronoUnit.between), so there is nothing to add.
+        final boolean lastPeriodIsComplete = dateRange != DateRange.DAY && dateRange != DateRange.ALL && !getCurrentDateRangeString(dateRange, endDate).equals(getCurrentDateRangeString(dateRange, endDate.plusDays(1)));
+        if (lastPeriodIsComplete) {
+            final LinkedValue newLinkedValue = new LinkedValue(endDate, getLoanPartsOnDate(loanParts, endDate));
+            if (previousLinkedValue == null) {
+                first = newLinkedValue;
+            } else {
+                previousLinkedValue.setNext(newLinkedValue);
+                newLinkedValue.setPrevious(previousLinkedValue);
+            }
         }
         return first;
     }

@@ -34,9 +34,15 @@ public class MortgageCalculator extends LoanValueCalculator {
      * @param scheduledRepaymentSoFar the total repayment that should have been done in the periods before this one
      */
     public static RangedPayment calculateMonthlyTotalPaymentAmount(final DateRange dateRange, final LoanPart loanPart, final LoanInterest interest, final double scheduledRepaymentSoFar) {
+        return calculateMonthlyTotalPaymentAmount(dateRange, loanPart, interest, scheduledRepaymentSoFar, null);
+    }
+
+    public static RangedPayment calculateMonthlyTotalPaymentAmount(final DateRange dateRange, final LoanPart loanPart, final LoanInterest interest, final double scheduledRepaymentSoFar, final Long periodsRemaining) {
         return switch (loanPart.getLoanType()) {
             case GENERIC, STUDENT -> null;
-            case MORTGAGE_ANNUITEIT -> calculateMonthlyTotalPaymentAmountAnnuity(dateRange, loanPart, interest, scheduledRepaymentSoFar);
+            case MORTGAGE_ANNUITEIT -> periodsRemaining == null ?
+                    calculateMonthlyTotalPaymentAmountAnnuity(dateRange, loanPart, interest, scheduledRepaymentSoFar) :
+                    calculateMonthlyTotalPaymentAmountAnnuity(dateRange, loanPart, interest, scheduledRepaymentSoFar, periodsRemaining);
             case MORTGAGE_LINEAR -> calculateMonthlyTotalPaymentAmountLinear(dateRange, loanPart, interest);
         };
     }
@@ -51,16 +57,30 @@ public class MortgageCalculator extends LoanValueCalculator {
     }
 
     public static RangedPayment calculateMonthlyTotalPaymentAmountAnnuity(final DateRange dateRange, final LoanPart loanPart, final LoanInterest interest, final double scheduledRepaymentSoFar) {
-        // todo: what if the interest changes over time. Does the annuiteit also changes?
         // duration is from the start of the interest, until to end of the loan
-        final int dateRangeAmountPerPeriod = getDateRangeAmountPerPeriod(dateRange);
         final long amountOfPeriodsInDateRange = Util.getChronoUnit(dateRange).between(interest.getStartDate(), loanPart.getEndDate());
+        return calculateMonthlyTotalPaymentAmountAnnuity(dateRange, loanPart, interest, scheduledRepaymentSoFar, amountOfPeriodsInDateRange);
+    }
+
+    /**
+     * The annuity is calculated over the scheduled balance (the loan amount minus what should have been repaid so
+     * far) and the periods that are left, including this one. Because of this, the annuity is recalculated when the
+     * interest changes, like a mortgage supplier does after an interest reset.
+     *
+     * @param periodsRemaining the amount of payments still to be done, including the current period
+     */
+    public static RangedPayment calculateMonthlyTotalPaymentAmountAnnuity(final DateRange dateRange, final LoanPart loanPart, final LoanInterest interest, final double scheduledRepaymentSoFar, final long periodsRemaining) {
+        final int dateRangeAmountPerPeriod = getDateRangeAmountPerPeriod(dateRange);
         final double interestPerDateRangeMultiplier = interest.getAmount() / 100 / dateRangeAmountPerPeriod;
-        final double annuiteit = calculateAnnuiteit(loanPart.getAmount(), interestPerDateRangeMultiplier, amountOfPeriodsInDateRange);
-        final double scheduledInterest = (loanPart.getAmount() - scheduledRepaymentSoFar) * interestPerDateRangeMultiplier;
+        final double scheduledBalance = Math.max(0, loanPart.getAmount() - scheduledRepaymentSoFar);
         final double interestPaid = loanPart.getRemainingAmount() * interestPerDateRangeMultiplier;
-        final double repayment = annuiteit - scheduledInterest;
-        return new RangedPayment(repayment, interestPaid);
+        if (periodsRemaining <= 1) {
+            // last payment, the rest of the balance has to be repaid
+            return new RangedPayment(scheduledBalance, interestPaid);
+        }
+        final double annuiteit = calculateAnnuiteit(scheduledBalance, interestPerDateRangeMultiplier, periodsRemaining);
+        final double scheduledInterest = scheduledBalance * interestPerDateRangeMultiplier;
+        return new RangedPayment(annuiteit - scheduledInterest, interestPaid);
     }
 
     public static int getDateRangeAmountPerPeriod(final DateRange dateRange) {

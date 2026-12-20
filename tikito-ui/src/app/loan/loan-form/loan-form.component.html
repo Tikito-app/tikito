@@ -1,6 +1,10 @@
 <div class="main-side-column main-column">
   @if (!nameInEdit) {
     <button mat-button (click)="onCancelButtonClicked();"><mat-icon>arrow_back</mat-icon> {{'money/transaction-group/back-to-list' | translate}}</button>
+    @if (loanId) {
+      <br/>
+      <button mat-button (click)="onHistoryButtonClicked();" [attr.data-cy]="'history-button'"><mat-icon>history</mat-icon> {{'loan/history' | translate}}</button>
+    }
   }
 </div>
 

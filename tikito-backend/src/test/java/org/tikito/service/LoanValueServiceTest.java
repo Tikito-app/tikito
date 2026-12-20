@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.tikito.config.TestcontainersConfiguration;
 import org.tikito.dto.DateRange;
 import org.tikito.dto.loan.LoanType;
+import org.tikito.dto.loan.MortgageCalculator;
 import org.tikito.dto.money.MoneyTransactionGroupQualifierType;
 import org.tikito.dto.money.MoneyTransactionGroupType;
 import org.tikito.entity.loan.Loan;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.tikito.TestUtil.randomString;
@@ -344,6 +346,66 @@ class LoanValueServiceTest extends BaseIntegrationTest {
         assertDoubleEquals(interestRemaining, value.getInterestRemaining(), 4);
         assertDoubleEquals(interestPaid, value.getInterestPaid(), 4);
         assertDoubleEquals(interestPaidThisPeriod, value.getInterestPaidThisPeriod(), 4);
+    }
+
+    @Test
+    void generateLoanValues_given_annuityMortgageEndingOnLastDayOfMonth_hasAllPaymentsAndSchedulesTheFullAmount() {
+        final LocalDate startDate = LocalDate.of(2020, 1, 1);
+        final LocalDate endDate = LocalDate.of(2029, 12, 31);
+        final Loan loan = generateLoan(DateRange.MONTH, startDate, endDate, 100_000, 3.6);
+
+        service.generateLoanValues(DEFAULT_USER_ACCOUNT.getId(), loan.getId());
+        final List<LoanValue> values = loanValueRepository.findAll();
+
+        final double annuity = MortgageCalculator.calculateAnnuiteit(100_000, 0.036 / 12, 120);
+        assertEquals(120, values.size());
+        assertDoubleEquals(annuity - 300, values.get(0).getRepaymentRemaining(), 4);
+        assertDoubleEquals(100_000, values.get(119).getLoanPaid(), 2); // the future is simulated as paid
+        assertDoubleEquals(0, values.get(119).getAmountRemaining(), 2);
+    }
+
+    @Test
+    void generateLoanValues_given_annuityMortgageWithInterestChange_recalculatesAnnuityOverRemainingBalance() {
+        final LocalDate startDate = LocalDate.of(2020, 1, 1);
+        final LocalDate endDate = LocalDate.of(2029, 12, 31);
+        final LoanInterest first = loanInterest(3, startDate, LocalDate.of(2024, 12, 31));
+        final LoanInterest second = loanInterest(6, LocalDate.of(2025, 1, 1), endDate);
+        final Loan loan = withExistingLoan(DateRange.MONTH, randomString(5), new ArrayList<>(List.of(
+                loanPart("Part 1", 100_000, 0, startDate, endDate, LoanType.MORTGAGE_ANNUITEIT, new ArrayList<>(List.of(first, second))))));
+
+        service.generateLoanValues(DEFAULT_USER_ACCOUNT.getId(), loan.getId());
+        final List<LoanValue> values = loanValueRepository.findAll();
+
+        // balance after 60 scheduled payments at 3%, then the annuity over 60 months at 6%
+        final double annuity1 = MortgageCalculator.calculateAnnuiteit(100_000, 0.03 / 12, 120);
+        final double scheduledAfter60 = values.get(59).getRepaymentRemaining();
+        final double balanceAfter60 = 100_000 - scheduledAfter60;
+        final double annuity2 = MortgageCalculator.calculateAnnuiteit(balanceAfter60, 0.06 / 12, 60);
+        final double repaymentMonth61 = values.get(60).getRepaymentRemaining() - scheduledAfter60;
+        assertDoubleEquals(annuity2 - balanceAfter60 * 0.06 / 12, repaymentMonth61, 4);
+        assertDoubleEquals(annuity1 - 100_000 * 0.03 / 12, values.get(0).getRepaymentRemaining(), 4);
+        assertDoubleEquals(100_000, values.get(119).getLoanPaid(), 2); // the future is simulated as paid
+        assertDoubleEquals(0, values.get(119).getAmountRemaining(), 2);
+    }
+
+    @Test
+    void generateLoanValues_given_calculatedTwice_hasTheSameResult() {
+        final LocalDate startDate = LocalDate.of(2025, 1, 1);
+        final Loan loan = generateLoan(DateRange.MONTH, startDate, startDate.plusMonths(24), 1000, 4);
+        for (int month = 0; month < 24; month++) {
+            withExistingMortgageTransaction(loan.getId(), transactionGroup.getId(), startDate.plusMonths(month).plusDays(1), -45);
+        }
+
+        service.generateLoanValues(DEFAULT_USER_ACCOUNT.getId(), loan.getId());
+        final List<double[]> first = loanValueRepository.findAll().stream().map(v -> new double[]{v.getInterestPaidThisPeriod(), v.getAmountRemaining()}).toList();
+        service.generateLoanValues(DEFAULT_USER_ACCOUNT.getId(), loan.getId());
+        final List<LoanValue> second = loanValueRepository.findAll();
+
+        assertEquals(first.size(), second.size());
+        for (int i = 0; i < first.size(); i++) {
+            assertDoubleEquals(first.get(i)[0], second.get(i).getInterestPaidThisPeriod(), 4);
+            assertDoubleEquals(first.get(i)[1], second.get(i).getAmountRemaining(), 4);
+        }
     }
 
     private Loan generateLoan(final DateRange dateRange, final int interest, final int secondInterest) {
