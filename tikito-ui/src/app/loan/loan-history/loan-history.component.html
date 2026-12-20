@@ -1,0 +1,27 @@
+<div class="main-side-column main-column">
+  <button mat-button (click)="onBackButtonClicked();" [attr.data-cy]="'back-button'">
+    <mat-icon>arrow_back</mat-icon>
+    {{ 'loan/part/back-to-loan' | translate }}
+  </button>
+</div>
+
+<div class="main-center-column main-column">
+  @if (loan) {
+    <h2>{{ 'loan/history' | translate }}: {{ loan.name }}</h2>
+    @if (values.length == 0) {
+      {{ 'loan/graph/no-values' | translate }}
+    } @else {
+      <mat-tab-group>
+        <mat-tab label="{{ 'loan/history/all-parts' | translate }}" [attr.data-cy]="'loan-history-all-tab'">
+          <app-loan-history-table [values]="values" [currencyId]="currencyId"></app-loan-history-table>
+        </mat-tab>
+        @for (part of loan.loanParts; track part.id) {
+          <mat-tab label="{{ part.name }}">
+            <app-loan-history-table [values]="valuesPerPart[part.id] ?? []" [currencyId]="part.currencyId"></app-loan-history-table>
+          </mat-tab>
+        }
+      </mat-tab-group>
+    }
+  }
+</div>
+<div class="main-side-column main-column"></div>
