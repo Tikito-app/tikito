@@ -6,17 +6,12 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.Set;
 
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
 public class AggregatedHistoricalSecurityHoldingValueDto {
-    private Long id;
-    private long userId;
-    private Set<Long> accountIds = new HashSet<>();
     private LocalDate date;
     private double positionValue = 0;
     private double totalDividend = 0;
@@ -28,4 +23,6 @@ public class AggregatedHistoricalSecurityHoldingValueDto {
     private double worth = 0;
     private double maxCashInvested = 0;
     private double cashOnHand = 0;
+    private double netCashFlow = 0;
+    private double dailyProfit = 0;
 }

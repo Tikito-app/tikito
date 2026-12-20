@@ -27,7 +27,7 @@ public class CacheService {
 
     private static Map<Long, SecurityDto> securitiesById = new HashMap<>();
     private Map<Long, List<IsinDto>> isinsBySecurityId = new HashMap<>();
-    private final Map<Long, Map<LocalDate, Double>> exchangeRatesToEuro = new HashMap<>();
+    private final Map<Long, NavigableMap<LocalDate, Double>> exchangeRatesToEuro = new HashMap<>();
     private final List<SecurityDto> currencies = new ArrayList<>();
     private Boolean firstEverUser;
     private final Map<Long, Boolean> isCryptoCache = new HashMap<>();
@@ -77,9 +77,12 @@ public class CacheService {
                 .stream()
                 .map(SecurityDto::getId)
                 .collect(Collectors.toSet());
-        currencyIds.forEach(id -> exchangeRatesToEuro.put(id, new HashMap<>()));
+        currencyIds.forEach(id -> exchangeRatesToEuro.put(id, new TreeMap<>()));
         securityPriceRepository
                 .findAllBySecurityIdIn(currencyIds)
+                .stream()
+                // Holidays are stored with a rate of 0, which would make everything in that currency worth 0
+                .filter(price -> price.getPrice() > 0)
                 .forEach(price ->
                         exchangeRatesToEuro.get(price.getSecurityId())
                                 .put(price.getDate(), price.getPrice()));
@@ -129,11 +132,14 @@ public class CacheService {
     }
 
     public double getExchangeRate(final long currencyId, final LocalDate date) {
-        final Map<LocalDate, Double> pricePerDate = exchangeRatesToEuro.get(currencyId);
-        if (pricePerDate == null) {
+        final NavigableMap<LocalDate, Double> pricePerDate = exchangeRatesToEuro.get(currencyId);
+        if (pricePerDate == null || pricePerDate.isEmpty()) {
             return 1;
         }
-        return pricePerDate.getOrDefault(date, 1.0);
+        // Exchange rates are not published on weekends and holidays, so we carry the last known rate forward.
+        // Dates before the first known rate use the first known rate, to prevent a jump to 1.0.
+        final Map.Entry<LocalDate, Double> entry = pricePerDate.floorEntry(date);
+        return entry != null ? entry.getValue() : pricePerDate.firstEntry().getValue();
     }
 
     public boolean isFirstEverUser() {

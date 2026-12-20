@@ -16,7 +16,7 @@ public class CreateOrUpdateSecurityTransactionRequest extends CreateOrUpdateRequ
     @NotNull
     private Long currencyId;
     @NotNull
-    private Integer amount;
+    private Double amount;
     @NotNull
     private Double price;
     private String description;

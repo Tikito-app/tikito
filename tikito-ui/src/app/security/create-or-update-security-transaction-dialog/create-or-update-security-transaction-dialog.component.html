@@ -29,7 +29,7 @@
 
     <mat-form-field appearance="fill" class="full-width">
       <mat-label>{{ 'security/transaction/amount' | translate }}</mat-label>
-      <input type="number" [attr.data-cy]="'amount'" matInput formControlName="amount">
+      <input type="number" step="any" [attr.data-cy]="'amount'" matInput formControlName="amount">
       @if (form.get('amount')?.hasError('required')) {
         <mat-error>
           {{'security/transaction/form/amount-required' | translate}}

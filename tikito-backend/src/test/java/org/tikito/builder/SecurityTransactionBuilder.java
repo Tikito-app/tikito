@@ -6,7 +6,7 @@ import org.tikito.entity.security.SecurityTransaction;
 public class SecurityTransactionBuilder {
     private final SecurityTransaction securityTransaction = new SecurityTransaction();
 
-    public SecurityTransactionBuilder amount(final int amount) {
+    public SecurityTransactionBuilder amount(final double amount) {
         securityTransaction.setAmount(amount);
         return this;
     }

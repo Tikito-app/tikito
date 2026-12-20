@@ -26,7 +26,7 @@ public class HistoricalSecurityHoldingValue {
     private LocalDate date;
     private long currencyId; // or this
     private double exchangeRate;
-    private int amount;
+    private double amount;
     private double price;
     private double totalDividend;
     private double totalAdministrativeCosts;
@@ -37,6 +37,8 @@ public class HistoricalSecurityHoldingValue {
     private double worth = 0;
     private double maxCashInvested = 0;
     private double cashOnHand = 0;
+    private double netCashFlow = 0;
+    private double dailyProfit = 0;
 
     public HistoricalSecurityHoldingValue(final long userId, final HistoricalSecurityHoldingValueDto dto) {
         this.id = dto.getId();
@@ -57,6 +59,8 @@ public class HistoricalSecurityHoldingValue {
         this.worth = dto.getWorth() * dto.getExchangeRate();
         this.maxCashInvested = dto.getMaxCashInvested() * dto.getExchangeRate();
         this.cashOnHand = dto.getCashOnHand() * dto.getExchangeRate();
+        this.netCashFlow = dto.getNetCashFlow() * dto.getExchangeRate();
+        this.dailyProfit = dto.getDailyProfit() * dto.getExchangeRate();
         this.exchangeRate = dto.getExchangeRate();
     }
 
@@ -80,6 +84,8 @@ public class HistoricalSecurityHoldingValue {
                 totalCashWithdrawn,
                 worth,
                 maxCashInvested,
-                cashOnHand);
+                cashOnHand,
+                netCashFlow,
+                dailyProfit);
     }
 }

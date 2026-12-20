@@ -48,9 +48,17 @@ export class SecurityApi {
       .withBody(filter));
   }
 
-  getAggregatedHistoricalValues(): Observable<AggregatedHistoricalHoldingsValue[]> {
-    return this.http.httpGetList<AggregatedHistoricalHoldingsValue>(AggregatedHistoricalHoldingsValue, new HttpRequestData()
-      .withUrl('/api/security/holding/aggregated-historical-values'));
+  /**
+   * Returns the sum of the holding values per date. When a filter is given, only the holdings that match the filter are summed.
+   */
+  getAggregatedHistoricalValues(filter?: SecurityHoldingFilter | null): Observable<AggregatedHistoricalHoldingsValue[]> {
+    if (filter == null) {
+      return this.http.httpGetList<AggregatedHistoricalHoldingsValue>(AggregatedHistoricalHoldingsValue, new HttpRequestData()
+        .withUrl('/api/security/holding/aggregated-historical-values'));
+    }
+    return this.http.httpPostList<AggregatedHistoricalHoldingsValue>(AggregatedHistoricalHoldingsValue, new HttpRequestData()
+      .withUrl('/api/security/holding/historical-values/aggregated')
+      .withBody(filter));
   }
 
   importFile(accountId: number, file: File, dryRun: boolean, customHeaderConfig: any, buyValue: string, timestampFormat: string, dateFormat: string, timeFormat: string, csvSeparator: string): Observable<SecurityTransactionImportLine[]> {

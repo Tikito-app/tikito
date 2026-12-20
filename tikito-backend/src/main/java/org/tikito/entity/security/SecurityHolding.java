@@ -20,7 +20,7 @@ public class SecurityHolding {
     @Enumerated(EnumType.STRING)
     private SecurityType securityType;
     private long currencyId;
-    private int amount;
+    private double amount;
     private double price;
     private double totalDividend;
     private double totalAdministrativeCosts;

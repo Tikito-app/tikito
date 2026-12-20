@@ -7,6 +7,4 @@ export class SecurityHoldingFilter {
   dateRange: TransactionDateRange | null;
   startDate: string;
   displayField: SecurityHoldingGraphDisplayField;
-  startAtZeroAfterDateAggregation: boolean;
-  startAtZeroFromBeginning: boolean;
 }

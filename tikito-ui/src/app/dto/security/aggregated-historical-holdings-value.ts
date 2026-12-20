@@ -12,4 +12,6 @@ export default class AggregatedHistoricalHoldingsValue {
   worth: number;
   cashOnHand: number = 0;
   maxCashInvested: number = 0;
+  netCashFlow: number = 0;
+  dailyProfit: number = 0;
 }

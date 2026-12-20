@@ -22,7 +22,6 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static org.tikito.service.job.JobType.RECALCULATE_AGGREGATED_HISTORICAL_SECURITY_VALUES;
 import static org.tikito.service.job.JobType.RECALCULATE_HISTORICAL_SECURITY_VALUES;
 
 @Slf4j
@@ -34,7 +33,6 @@ public class SecurityHoldingService implements JobProcessor {
     private final SecurityPriceRepository securityPriceRepository;
     private final SecurityTransactionRepository securityTransactionRepository;
     private final CacheService cacheService;
-    private final AggregatedHistoricalSecurityHoldingValueRepository aggregatedHistoricalSecurityHoldingValueRepository;
     private final TimeService timeService;
 
     public SecurityHoldingService(final SecurityHoldingRepository securityHoldingRepository,
@@ -43,7 +41,6 @@ public class SecurityHoldingService implements JobProcessor {
                                   final SecurityPriceRepository securityPriceRepository,
                                   final SecurityTransactionRepository securityTransactionRepository,
                                   final CacheService cacheService,
-                                  final AggregatedHistoricalSecurityHoldingValueRepository aggregatedHistoricalSecurityHoldingValueRepository,
                                   final TimeService timeService) {
         this.securityHoldingRepository = securityHoldingRepository;
         this.historicalSecurityHoldingValueRepository = historicalSecurityHoldingValueRepository;
@@ -51,7 +48,6 @@ public class SecurityHoldingService implements JobProcessor {
         this.securityPriceRepository = securityPriceRepository;
         this.securityTransactionRepository = securityTransactionRepository;
         this.cacheService = cacheService;
-        this.aggregatedHistoricalSecurityHoldingValueRepository = aggregatedHistoricalSecurityHoldingValueRepository;
         this.timeService = timeService;
     }
 
@@ -144,13 +140,13 @@ public class SecurityHoldingService implements JobProcessor {
                 .toList();
     }
 
-    public List<AggregatedHistoricalSecurityHoldingValueDto> getAggregatedHistoricalHoldingValues(final long userId) {
-        return aggregatedHistoricalSecurityHoldingValueRepository
-                .findByUserId(userId)
-                .stream()
-                .map(AggregatedHistoricalSecurityHoldingValue::toDto)
-                .sorted(Comparator.comparing(AggregatedHistoricalSecurityHoldingValueDto::getDate))
-                .toList();
+    /**
+     * Returns the sum of the holding values per date for the holdings matching the filter. The values are calculated
+     * on request, so any combination of accounts, securities and start date is possible.
+     */
+    public List<AggregatedHistoricalSecurityHoldingValueDto> getAggregatedHistoricalHoldingValues(final long userId, final SecurityHoldingFilter filter) {
+        return historicalSecurityHoldingValueRepository
+                .aggregateBySecurityAndAccount(userId, filter.getAccountIds(), filter.getSecurityIds(), filter.getStartDate());
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -203,34 +199,7 @@ public class SecurityHoldingService implements JobProcessor {
         historicalSecurityHoldingValueRepository.saveAllAndFlush(historicalSecurityHoldingValues);
         securityHoldingRepository.saveAndFlush(holding);
 
-        log.info("Recalculating aggregated values");
-        // todo: remove and make a job, so that we don't calculate it unnecessary.
-        recalculateAggregatedHistoricalHoldingValues(holding.getUserId());
         log.info("Done");
-    }
-
-    /**
-     * Calculates the aggregated holding value. It sums up all the values and persists it in the database.
-     */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void recalculateAggregatedHistoricalHoldingValues(final long userId) {
-        log.info("Recalculating aggregated historical security values");
-        final List<HistoricalSecurityHoldingValue> allHistoricalValues = historicalSecurityHoldingValueRepository.findByUserIdAndAccountId(userId, null);
-        final Map<LocalDate, List<HistoricalSecurityHoldingValue>> historicalValuesByDate = new HashMap<>();
-        allHistoricalValues.forEach(historicalSecurityHoldingValue -> {
-            historicalValuesByDate.putIfAbsent(historicalSecurityHoldingValue.getDate(), new ArrayList<>());
-            historicalValuesByDate.get(historicalSecurityHoldingValue.getDate()).add(historicalSecurityHoldingValue);
-        });
-
-        final List<AggregatedHistoricalSecurityHoldingValue> aggregatedValues = historicalValuesByDate
-                .values()
-                .stream()
-                .map(value -> SecurityCalculator.aggregateHoldingValues(userId, value))
-                .toList();
-
-        log.info("Storing {} aggregated holding values", aggregatedValues.size());
-        aggregatedHistoricalSecurityHoldingValueRepository.deleteAllByUserId(userId);
-        aggregatedHistoricalSecurityHoldingValueRepository.saveAllAndFlush(aggregatedValues);
     }
 
     /**
@@ -251,8 +220,7 @@ public class SecurityHoldingService implements JobProcessor {
 
     @Override
     public boolean canProcess(final Job job) {
-        return job.getJobType() == RECALCULATE_HISTORICAL_SECURITY_VALUES ||
-                job.getJobType() == RECALCULATE_AGGREGATED_HISTORICAL_SECURITY_VALUES;
+        return job.getJobType() == RECALCULATE_HISTORICAL_SECURITY_VALUES;
     }
 
     @Override
@@ -260,8 +228,6 @@ public class SecurityHoldingService implements JobProcessor {
         switch (job.getJobType()) {
             case RECALCULATE_HISTORICAL_SECURITY_VALUES ->
                     recalculateHistoricalValue(job.getUserId(), job.getSecurityId());
-            case RECALCULATE_AGGREGATED_HISTORICAL_SECURITY_VALUES ->
-                    recalculateAggregatedHistoricalHoldingValues(job.getUserId());
             default -> throw new IllegalStateException();
         }
     }

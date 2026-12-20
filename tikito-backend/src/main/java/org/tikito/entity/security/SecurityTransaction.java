@@ -27,7 +27,7 @@ public class SecurityTransaction {
     private String isin;
     private long accountId;
     private long currencyId;
-    private int amount;
+    private double amount;
     private double price;
     private String description;
     private Instant timestamp;

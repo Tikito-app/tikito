@@ -46,7 +46,7 @@ public class CustomSecurityTransactionImporter extends SecurityTransactionImport
 
         mapDateTime(line);
         line.setIsin(getValue(ISIN, line));
-        line.setAmount(getIntValue(AMOUNT, line, SecurityTransactionImportResultDto.FAILED_NO_AMOUNT));
+        line.setAmount(getDoubleValue(AMOUNT, line, SecurityTransactionImportResultDto.FAILED_NO_AMOUNT));
         line.setPrice(getDoubleValue(PRICE, line, SecurityTransactionImportResultDto.FAILED_NO_PRICE));
         line.setDescription(getValue(DESCRIPTION, line));
         extractCurrency(line);
@@ -138,16 +138,6 @@ public class CustomSecurityTransactionImporter extends SecurityTransactionImport
             return null;
         }
         return line.getCells().get(headerConfig.get(field));
-    }
-
-    private int getIntValue(final String field, final SecurityTransactionImportLine line, final String errorMessage) {
-        final String value = getValue(field, line);
-        try {
-            return Integer.parseInt(value);
-        } catch (final Exception e) {
-            line.setFailedReason(errorMessage);
-            return 0;
-        }
     }
 
     private double getDoubleValue(final String field, final SecurityTransactionImportLine line, final String errorMessage) {

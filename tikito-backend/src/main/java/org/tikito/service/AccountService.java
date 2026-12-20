@@ -22,7 +22,6 @@ public class AccountService {
     private final SecurityTransactionRepository securityTransactionRepository;
     private final SecurityHoldingRepository securityHoldingRepository;
     private final HistoricalSecurityHoldingValueRepository historicalSecurityHoldingValueRepository;
-    private final AggregatedHistoricalSecurityHoldingValueRepository aggregatedHistoricalSecurityHoldingValueRepository;
     private final MoneyTransactionRepository moneyTransactionRepository;
     private final HistoricalMoneyHoldingValueRepository historicalMoneyHoldingValueRepository;
     private final AggregatedHistoricalMoneyHoldingValueRepository aggregatedHistoricalMoneyHoldingValueRepository;
@@ -34,7 +33,6 @@ public class AccountService {
                           final SecurityTransactionRepository securityTransactionRepository,
                           final SecurityHoldingRepository securityHoldingRepository,
                           final HistoricalSecurityHoldingValueRepository historicalSecurityHoldingValueRepository,
-                          final AggregatedHistoricalSecurityHoldingValueRepository aggregatedHistoricalSecurityHoldingValueRepository,
                           final MoneyTransactionRepository moneyTransactionRepository,
                           final HistoricalMoneyHoldingValueRepository historicalMoneyHoldingValueRepository,
                           final AggregatedHistoricalMoneyHoldingValueRepository aggregatedHistoricalMoneyHoldingValueRepository,
@@ -45,7 +43,6 @@ public class AccountService {
         this.securityTransactionRepository = securityTransactionRepository;
         this.securityHoldingRepository = securityHoldingRepository;
         this.historicalSecurityHoldingValueRepository = historicalSecurityHoldingValueRepository;
-        this.aggregatedHistoricalSecurityHoldingValueRepository = aggregatedHistoricalSecurityHoldingValueRepository;
         this.moneyTransactionRepository = moneyTransactionRepository;
         this.historicalMoneyHoldingValueRepository = historicalMoneyHoldingValueRepository;
         this.aggregatedHistoricalMoneyHoldingValueRepository = aggregatedHistoricalMoneyHoldingValueRepository;
@@ -109,7 +106,5 @@ public class AccountService {
         securityTransactionRepository.deleteByAccountId(accountId);
         securityHoldingRepository.deleteByAccountId(accountId);
         historicalSecurityHoldingValueRepository.deleteByAccountId(accountId);
-        aggregatedHistoricalSecurityHoldingValueRepository.deleteByAccountIds(accountId);
-        jobFactoryService.addJob(Job.user(JobType.RECALCULATE_AGGREGATED_HISTORICAL_SECURITY_VALUES, userId).build());
     }
 }

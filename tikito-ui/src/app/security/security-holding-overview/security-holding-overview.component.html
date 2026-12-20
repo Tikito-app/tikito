@@ -6,11 +6,6 @@
     @if (form) {
       <mat-card-content>
         <form [formGroup]="form">
-          <!--        todo: uncomment after fixing -->
-          <!--        <mat-checkbox formControlName="startAtZeroFromBeginning" (change)="UserPreferenceService.onCheckboxChange(UserPreference.SECURITY_START_AT_ZERO_FROM_BEGINNING, $event.checked)">{{ 'money/graph/start-at-zero-from-beginning' | translate}}</mat-checkbox>-->
-          <!--        <app-popover text="money/graph/start-at-zero-from-beginning-tooltip"></app-popover>-->
-          <!--        <mat-checkbox formControlName="startAtZeroAfterDateAggregation" (change)="UserPreferenceService.onCheckboxChange(UserPreference.SECURITY_START_AT_ZERO_AFTER_DATE_RANGE, $event.checked)">{{ 'money/graph/start-at-zero-after-date-aggregation' | translate}}</mat-checkbox>-->
-          <!--        <app-popover text="money/graph/start-at-zero-after-date-aggregation-tooltip"></app-popover>-->
           <mat-form-field class="full-width">
             <mat-label>{{'money/accounts' | translate}}</mat-label>
             <mat-select [attr.data-cy]="'account-ids'" multiple formControlName="accountIds" (selectionChange)="onAccountIdsSelectChanged($event.value)">
@@ -46,6 +41,14 @@
             <mat-datepicker #picker></mat-datepicker>
           </mat-form-field>
           <br/>
+          <div class="period-buttons">
+            <button mat-raised-button type="button" [attr.data-cy]="'period-1m'" (click)="onPeriodSelected(SecurityPeriod.ONE_MONTH)">{{'security/period/1m' | translate}}</button>
+            <button mat-raised-button type="button" [attr.data-cy]="'period-3m'" (click)="onPeriodSelected(SecurityPeriod.THREE_MONTHS)">{{'security/period/3m' | translate}}</button>
+            <button mat-raised-button type="button" [attr.data-cy]="'period-ytd'" (click)="onPeriodSelected(SecurityPeriod.YEAR_TO_DATE)">{{'security/period/ytd' | translate}}</button>
+            <button mat-raised-button type="button" [attr.data-cy]="'period-1y'" (click)="onPeriodSelected(SecurityPeriod.ONE_YEAR)">{{'security/period/1y' | translate}}</button>
+            <button mat-raised-button type="button" [attr.data-cy]="'period-all'" (click)="onPeriodSelected(SecurityPeriod.ALL)">{{'security/period/all' | translate}}</button>
+          </div>
+          <br/>
           <button mat-raised-button (click)="onUpdateFilterButtonClicked()" color="primary">{{'update' | translate}}</button><br/>
         </form>
       </mat-card-content>
@@ -56,6 +59,7 @@
   @if (form) {
     <mat-tab-group>
       <mat-tab [label]="'security/graph' | translate"> <app-security-holding-graph [height]="600" [showLegend]="true" [showTooltip]="true" (onChartSeriesSelectedCallback)="onChartSeriesSelectedCallback($event)" [onFilterUpdateCallback]="onFilterUpdateCallback" [securityHoldingFilter]="getTransactionFilter()"></app-security-holding-graph> </mat-tab>
+      <mat-tab [label]="'security/aggregated' | translate"> <app-aggregated-security-holdings-graph [height]="600" [showLegend]="true" [showTooltip]="true" [onFilterUpdateCallback]="onFilterUpdateCallback" [securityHoldingFilter]="getTransactionFilter()"></app-aggregated-security-holdings-graph> </mat-tab>
       <mat-tab [label]="'security/holding/transactions' | translate"> <app-security-transaction-list [onFilterUpdateCallback]="onFilterUpdateCallback" [securityHoldingFilter]="getTransactionFilter()"></app-security-transaction-list> </mat-tab>
     </mat-tab-group>
   }

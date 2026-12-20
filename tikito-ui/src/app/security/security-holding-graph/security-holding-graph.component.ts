@@ -6,7 +6,7 @@ import {NgxEchartsDirective, provideEchartsCore} from "ngx-echarts";
 import * as echarts from "echarts/core";
 import {SecurityHoldingGraphDisplayField} from "../../dto/security/security-holding-graph-display-field";
 import {SecurityHoldingFilter} from "../../dto/security/security-holding-filter";
-import {SecurityUtil} from "../../security-util";
+import {SecurityUtil, TimeWeightedReturnState} from "../../security-util";
 import {TransactionDateRange} from "../../dto/money/money-transactions-filter";
 import {AuthService} from "../../service/auth.service";
 import moment from "moment";
@@ -134,8 +134,7 @@ export class SecurityHoldingGraphComponent implements OnInit {
     return historicalValuesPerSecurityAndDate;
   }
 
-  addToSerie(serie: any, holdingValue: HistoricalHoldingValue, currentDateRangedString: string, startAtZero: boolean, previousHoldingValue: HistoricalHoldingValue) {
-    startAtZero = false;
+  addToSerie(serie: any, holdingValue: HistoricalHoldingValue, currentDateRangedString: string, performance: number) {
     serie.holdingValuePerDate[currentDateRangedString] = holdingValue;
     serie.dividendValues.push(holdingValue.totalDividend);
     serie.taxValues.push(holdingValue.totalTaxes);
@@ -145,21 +144,7 @@ export class SecurityHoldingGraphComponent implements OnInit {
     serie.worthValues.push(holdingValue.worth);
     serie.totalCashWithdrawn.push(holdingValue.totalCashWithdrawn);
     serie.totalCashInvested.push(holdingValue.totalCashInvested);
-    serie.performanceValues.push(
-      // startAtZero ?
-      //   SecurityUtil.getPerformanceBetween(holdingValue, previousHoldingValue) :
-      SecurityUtil.getPerformance(holdingValue));
-  }
-
-
-  startHoldingValueAtZero(holdingValue: HistoricalHoldingValue, previousHoldingValue: HistoricalHoldingValue): HistoricalHoldingValue {
-    let newHoldingValue = {...holdingValue};
-    newHoldingValue.totalDividend -= previousHoldingValue.totalDividend;
-    newHoldingValue.totalTaxes -= previousHoldingValue.totalTaxes;
-    newHoldingValue.totalAdministrativeCosts -= previousHoldingValue.totalAdministrativeCosts;
-    newHoldingValue.totalCashWithdrawn -= previousHoldingValue.totalCashWithdrawn;
-    // newHoldingValue.totalCashInvested -= previousHoldingValue.totalCashInvested;
-    return newHoldingValue;
+    serie.performanceValues.push(performance);
   }
 
   generateGraph() {
@@ -172,62 +157,62 @@ export class SecurityHoldingGraphComponent implements OnInit {
     let dates: string[] = [];
     let holdingsValuePerDate: any = {};
     let valuesPerSecurityAndDate: any = this.generateHistoricalValuesPerSecurityAndDate();
-    let previousValuePerSecurityId: any = {};
+    let performancePerDateAndSecurityId: any = {};
     let seriesPerSecurityId: any = {};
     let securityIds = Object.keys(valuesPerSecurityAndDate);
 
-    let firstDateInRange = moment(this.historicalValues[0].date);
-    let currentDate = firstDateInRange.subtract(-1, 'day');
+    let currentDate = moment(this.historicalValues[0].date);
     let dateRangeFormat = this.getDateRangeFormat();
     let aggregateDate = this.securityHoldingFilter.dateRange != null;
     let lastDateToRender = moment(this.historicalValues[this.historicalValues.length - 1].date);
+    let returnStatePerSecurityId: any = {};
     securityIds.forEach(securityId => {
       seriesPerSecurityId[securityId] = new Serie();
-      previousValuePerSecurityId[securityId] = new HistoricalHoldingValue();
+      returnStatePerSecurityId[securityId] = new TimeWeightedReturnState();
     });
 
     this.perf('generateHistoricalValuesPerSecurityAndDate');
     while (currentDate.isSameOrBefore(lastDateToRender)) {
       let currentDateRangedString = currentDate.format(dateRangeFormat);
       let currentDateString = currentDate.format('DD-MM-yyyy');
-      let nextDate = currentDate.add(1, 'day');
-      let nextDateRangedString = nextDate.format(dateRangeFormat);
-      let nextDateAggregation = nextDateRangedString != currentDateRangedString;
-
-      if (aggregateDate && !nextDateAggregation) {
-        continue; // skip the rest
-      }
-
-      dates.push(currentDateString);
+      let nextDateRangedString = currentDate.clone().add(1, 'day').format(dateRangeFormat);
+      let isEndOfPeriod = nextDateRangedString != currentDateRangedString;
 
       securityIds.forEach(securityId => {
         let originalHoldingValue = valuesPerSecurityAndDate[securityId][currentDateString];
+        let performance = 0;
 
         if (originalHoldingValue == null) {
           originalHoldingValue = new HistoricalHoldingValue();
           originalHoldingValue.securityId = securityId;
+          performance = returnStatePerSecurityId[securityId].previousPositionValue == null ? 0 : (returnStatePerSecurityId[securityId].cumulative - 1) * 100;
+        } else {
+          // every day counts for the return, also the days that are not displayed because of the date aggregation
+          performance = SecurityUtil.advanceTimeWeightedReturn(returnStatePerSecurityId[securityId], {
+            positionValue: originalHoldingValue.price * originalHoldingValue.amount,
+            netCashFlow: originalHoldingValue.netCashFlow,
+            dailyProfit: originalHoldingValue.dailyProfit
+          });
+        }
+
+        if (aggregateDate && !isEndOfPeriod) {
+          return; // not displayed
         }
 
         let holdingValue = {...originalHoldingValue};
-
-        if (aggregateDate && this.securityHoldingFilter.startAtZeroAfterDateAggregation) {
-          // holdingValue = this.startHoldingValueAtZero(holdingValue, previousValuePerSecurityId[securityId]);
-        }
-
-        this.addToSerie(
-          seriesPerSecurityId[securityId],
-          holdingValue,
-          currentDateRangedString,
-          this.securityHoldingFilter.startAtZeroAfterDateAggregation,
-          previousValuePerSecurityId[securityId]);
+        this.addToSerie(seriesPerSecurityId[securityId], holdingValue, currentDateRangedString, performance);
 
         if (holdingsValuePerDate[currentDateString] == null) {
           holdingsValuePerDate[currentDateString] = {};
         }
         holdingsValuePerDate[currentDateString][holdingValue.securityId] = holdingValue;
-        previousValuePerSecurityId[securityId] = originalHoldingValue;
+        performancePerDateAndSecurityId[currentDateString] = performancePerDateAndSecurityId[currentDateString] ?? {};
+        performancePerDateAndSecurityId[currentDateString][securityId] = performance;
       });
 
+      if (!aggregateDate || isEndOfPeriod) {
+        dates.push(currentDateString);
+      }
 
       currentDate = currentDate.add(1, 'day');
     }
@@ -241,7 +226,7 @@ export class SecurityHoldingGraphComponent implements OnInit {
       });
     }
 
-    let tooltip = !this.showTooltip ? {} : this.getTooltip(holdingsValuePerDate, this.holdingsPerSecurityId)
+    let tooltip = !this.showTooltip ? {} : this.getTooltip(holdingsValuePerDate, this.holdingsPerSecurityId, performancePerDateAndSecurityId)
 // https://echarts.apache.org/examples/en/editor.html?c=multiple-y-axis
     let options: any = {
       xAxis: {
@@ -401,7 +386,7 @@ export class SecurityHoldingGraphComponent implements OnInit {
   }
 
 
-  private getTooltip(holdingsValuePerDate: any, holdingsPerSecurityId: any) {
+  private getTooltip(holdingsValuePerDate: any, holdingsPerSecurityId: any, performancePerDateAndSecurityId: any) {
     return {
       trigger: 'axis',
       axisPointer: {
@@ -430,7 +415,7 @@ export class SecurityHoldingGraphComponent implements OnInit {
           `<tr><td>${getMarker(params, SecurityHoldingGraphDisplayField.ADMIN_COST)} Admin costs</td>` + Object.values(holdingValue).map((holding: any) => `<td><span style="float: right; margin-left: 20px; color: ${Util.currencyColor(holding.totalAdministrativeCosts)};">${Util.currencyFormatWithSymbol(holding.totalAdministrativeCosts, holding.currencyId)}</span></td>`).join('') + '</tr>' +
           `<tr><td>${getMarker(params, SecurityHoldingGraphDisplayField.TAX)} Taxes</td>` + Object.values(holdingValue).map((holding: any) => `<td><span style="float: right; margin-left: 20px; color: ${Util.currencyColor(holding.totalTaxes)};">${Util.currencyFormatWithSymbol(holding.totalTaxes, holding.currencyId)}</span></td>`).join('') + '</tr>' +
           `<tr><td>${getMarker(params, SecurityHoldingGraphDisplayField.DIVIDEND)} Dividend</td>` + Object.values(holdingValue).map((holding: any) => `<td><span style="float: right; margin-left: 20px; color: ${Util.currencyColor(holding.totalDividend)};">${Util.currencyFormatWithSymbol(holding.totalDividend, holding.currencyId)}</span></td>`).join('') + '</tr>' +
-          `<tr><td>${getMarker(params, SecurityHoldingGraphDisplayField.PERFORMANCE)} Performance</td>` + Object.values(holdingValue).map((holding: any) => `<td><span style="float: right; margin-left: 20px; color: ${Util.currencyColor(SecurityUtil.getPerformance(holding))};">${Util.percentageFormat(SecurityUtil.getPerformance(holding))}</span></td>`).join('') + '</tr>' +
+          `<tr><td>${getMarker(params, SecurityHoldingGraphDisplayField.PERFORMANCE)} Performance</td>` + Object.values(holdingValue).map((holding: any) => `<td><span style="float: right; margin-left: 20px; color: ${Util.currencyColor(performancePerDateAndSecurityId[date][holding.securityId])};">${Util.percentageFormat(performancePerDateAndSecurityId[date][holding.securityId])}</span></td>`).join('') + '</tr>' +
           `<tr><td>Cash invested</td>` + Object.values(holdingValue).map((holding: any) => `<td><span style="float: right; margin-left: 20px; color: ${Util.currencyColor(holding.maxCashInvested)};">${Util.currencyFormat(holding.maxCashInvested)}</span></td>`).join('') + '</tr>' +
           '</table>';
       }

@@ -2,8 +2,6 @@ package org.tikito.service.security;
 
 import org.tikito.dto.security.HistoricalSecurityHoldingValueDto;
 import org.tikito.dto.security.SecurityTransactionType;
-import org.tikito.entity.security.AggregatedHistoricalSecurityHoldingValue;
-import org.tikito.entity.security.HistoricalSecurityHoldingValue;
 import org.tikito.entity.security.SecurityPrice;
 import org.tikito.entity.security.SecurityTransaction;
 
@@ -11,6 +9,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 public final class SecurityCalculator {
+    private static final double AMOUNT_PRECISION = 1e8;
+
     private SecurityCalculator() {
 
     }
@@ -26,7 +26,8 @@ public final class SecurityCalculator {
                                                                              final SecurityPrice securityPrice,
                                                                              final List<SecurityTransaction> transactions) {
         final HistoricalSecurityHoldingValueDto newHoldingValue = new HistoricalSecurityHoldingValueDto(currentTimestamp, previousHoldingValue);
-        if (securityPrice != null) {
+        // A missing price (or a price of 0) keeps the last known price, otherwise the value of the position drops to 0
+        if (securityPrice != null && securityPrice.getPrice() != 0) {
             newHoldingValue.setPrice(securityPrice.getPrice());
         }
 
@@ -36,8 +37,19 @@ public final class SecurityCalculator {
             // the money would still flow as if it was sell first and then buy
             sortTransactions(transactions);
             transactions.forEach(transaction -> applyTransaction(newHoldingValue, transaction));
+
+            // There is no price known yet (for example, bought before the first known price), so we use the price paid
+            if (newHoldingValue.getPrice() == 0) {
+                transactions.stream()
+                        .filter(transaction -> transaction.getAmount() != 0 && transaction.getPrice() != 0 && isTrade(transaction.getTransactionType()))
+                        .findFirst()
+                        .ifPresent(transaction -> newHoldingValue.setPrice(Math.abs(transaction.getPrice())));
+            }
         }
         calculateWorth(newHoldingValue);
+        // The worth is cumulative, so the difference is the profit of this day. Cash that flows in or out of the
+        // position by buying or selling doesn't change the worth, so it is not part of the profit.
+        newHoldingValue.setDailyProfit(newHoldingValue.getWorth() - previousHoldingValue.getWorth());
 
         return newHoldingValue;
     }
@@ -52,17 +64,20 @@ public final class SecurityCalculator {
         switch (transaction.getTransactionType()) {
             case BUY:
                 newHoldingValue.setTotalCashInvested(newHoldingValue.getTotalCashInvested() + costs);
+                // buying has a negative price, so the position receives -costs
+                newHoldingValue.setNetCashFlow(newHoldingValue.getNetCashFlow() - costs);
                 totalMutation = costs;
             case BUY_PRODUCT_CHANGE:
             case BUY_ISIN_CHANGE:
-                newHoldingValue.setAmount(newHoldingValue.getAmount() + transaction.getAmount());
+                newHoldingValue.setAmount(roundAmount(newHoldingValue.getAmount() + transaction.getAmount()));
                 break;
             case SELL:
                 newHoldingValue.setTotalCashWithdrawn(newHoldingValue.getTotalCashWithdrawn() + costs);
+                newHoldingValue.setNetCashFlow(newHoldingValue.getNetCashFlow() - costs);
                 totalMutation = costs;
             case SELL_PRODUCT_CHANGE:
             case SELL_ISIN_CHANGE:
-                newHoldingValue.setAmount(newHoldingValue.getAmount() - transaction.getAmount());
+                newHoldingValue.setAmount(roundAmount(newHoldingValue.getAmount() - transaction.getAmount()));
                 break;
             case DIVIDEND:
                 newHoldingValue.setTotalDividend(newHoldingValue.getTotalDividend() + transaction.getPrice());
@@ -115,20 +130,8 @@ public final class SecurityCalculator {
                 holdingValue.getTotalCashWithdrawn(),
                 holdingValue.getTotalAdministrativeCosts(),
                 holdingValue.getTotalTaxes(),
+                holdingValue.getTotalTransactionCosts(),
                 holdingValue.getTotalDividend()));
-    }
-
-    /**
-     * Calculate the total worth of a holding. The formula is:
-     * total value of the current holding - money put into the account + dividend - external costs
-     */
-    public static void calculateWorth(final AggregatedHistoricalSecurityHoldingValue value) {
-        value.setWorth(calculateWorth(value.getPositionValue(),
-                value.getTotalCashInvested(),
-                value.getTotalCashWithdrawn(),
-                value.getTotalAdministrativeCosts(),
-                value.getTotalTaxes(),
-                value.getTotalDividend()));
     }
 
     public static double calculateWorth(final double currentHoldingValue,
@@ -136,36 +139,16 @@ public final class SecurityCalculator {
                                         final double totalCashWithdrawn,
                                         final double totalAdministrativeCosts,
                                         final double totalTaxes,
+                                        final double totalTransactionCosts,
                                         final double totalDividend) {
         final double worthIfWithdrawnNow = currentHoldingValue + totalCashInvested + totalCashWithdrawn;
-        final double externalCosts = totalAdministrativeCosts + totalTaxes;
+        final double externalCosts = totalAdministrativeCosts + totalTaxes + totalTransactionCosts;
 
         return worthIfWithdrawnNow
                 + totalDividend
                 + externalCosts;
     }
 
-
-    public static AggregatedHistoricalSecurityHoldingValue aggregateHoldingValues(final long userId, final List<HistoricalSecurityHoldingValue> historicalSecurityHoldingValues) {
-        final AggregatedHistoricalSecurityHoldingValue aggregatedValue = new AggregatedHistoricalSecurityHoldingValue(userId);
-
-        for (final HistoricalSecurityHoldingValue historicalSecurityHoldingValue : historicalSecurityHoldingValues) {
-
-            aggregatedValue.setDate(historicalSecurityHoldingValue.getDate());
-            aggregatedValue.setPositionValue(aggregatedValue.getPositionValue() + (historicalSecurityHoldingValue.getAmount() * historicalSecurityHoldingValue.getPrice()));
-            aggregatedValue.setTotalAdministrativeCosts(aggregatedValue.getTotalAdministrativeCosts() + historicalSecurityHoldingValue.getTotalAdministrativeCosts());
-            aggregatedValue.setTotalCashInvested(aggregatedValue.getTotalCashInvested() + historicalSecurityHoldingValue.getTotalCashInvested());
-            aggregatedValue.setTotalTaxes(aggregatedValue.getTotalTaxes() + historicalSecurityHoldingValue.getTotalTaxes());
-            aggregatedValue.setTotalDividend(aggregatedValue.getTotalDividend() + historicalSecurityHoldingValue.getTotalDividend());
-            aggregatedValue.setTotalCashWithdrawn(aggregatedValue.getTotalCashWithdrawn() + historicalSecurityHoldingValue.getTotalCashWithdrawn());
-            aggregatedValue.setTotalTransactionCosts(aggregatedValue.getTotalTransactionCosts() + historicalSecurityHoldingValue.getTotalTransactionCosts());
-            aggregatedValue.setMaxCashInvested(aggregatedValue.getMaxCashInvested() + historicalSecurityHoldingValue.getMaxCashInvested());
-            aggregatedValue.setCashOnHand(aggregatedValue.getCashOnHand() + historicalSecurityHoldingValue.getCashOnHand());
-        }
-        SecurityCalculator.calculateWorth(aggregatedValue);
-
-        return aggregatedValue;
-    }
 
     /**
      * Sorts transactions: SELL transactions come first, then sorted by ID.
@@ -185,6 +168,18 @@ public final class SecurityCalculator {
                 return Long.compare(t1.getId(), t2.getId());
             }
         });
+    }
+
+    /**
+     * Amounts can be fractional (crypto, fractional shares). Rounding prevents that floating point errors leave a
+     * tiny rest behind after the position is sold.
+     */
+    private static double roundAmount(final double amount) {
+        return Math.round(amount * AMOUNT_PRECISION) / AMOUNT_PRECISION;
+    }
+
+    private static boolean isTrade(final SecurityTransactionType transactionType) {
+        return transactionType == SecurityTransactionType.BUY || transactionType == SecurityTransactionType.SELL;
     }
 
     private static boolean isSell(final SecurityTransactionType transactionType) {

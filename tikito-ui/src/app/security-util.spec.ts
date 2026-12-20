@@ -1,29 +1,45 @@
-import {SecurityHoldingValue} from "./dto/security/security-holding-value";
-import AggregatedHistoricalHoldingsValue from "./dto/security/aggregated-historical-holdings-value";
-import HistoricalHoldingValue from "./dto/security/historical-holding-value";
 import {SecurityUtil} from "./security-util";
 
-describe('Utility Functions', () => {
+describe('SecurityUtil time weighted return', () => {
+  it('should start at 0 and ignore money flowing in and out', () => {
+    let values = [
+      {positionValue: 100, netCashFlow: 100, dailyProfit: 0},
+      // price goes up 10%
+      {positionValue: 110, netCashFlow: 0, dailyProfit: 10},
+      // 110 extra is bought, the position doubles but that is not performance
+      {positionValue: 220, netCashFlow: 110, dailyProfit: 0},
+      // price goes up 10% again
+      {positionValue: 242, netCashFlow: 0, dailyProfit: 22},
+    ];
 
-  describe('add', () => {
-    it('should add two numbers correctly', () => {
-      const result = SecurityUtil.getPerformance(new SecurityHoldingValue());
-      expect(result).toBe(5);
-    });
+    let result = SecurityUtil.getTimeWeightedReturns(values);
+
+    expect(result[0]).toBe(0);
+    expect(result[1]).toBeCloseTo(10);
+    expect(result[2]).toBeCloseTo(10);
+    expect(result[3]).toBeCloseTo(21);
   });
 
+  it('should not show a spike when a small position is increased a lot the next day', () => {
+    let result = SecurityUtil.getTimeWeightedReturns([
+      {positionValue: 12, netCashFlow: 12, dailyProfit: 0},
+      // 138 is bought, the whole 150 loses 14
+      {positionValue: 135, netCashFlow: 138, dailyProfit: -14},
+    ]);
 
-  // describe('isEven', () => {
-  //   it('should return true for even numbers', () => {
-  //     expect(isEven(4)).toBeTrue();
-  //     expect(isEven(0)).toBeTrue();
-  //     expect(isEven(-2)).toBeTrue();
-  //   });
-  //
-  //   it('should return false for odd numbers', () => {
-  //     expect(isEven(3)).toBeFalse();
-  //     expect(isEven(1)).toBeFalse();
-  //     expect(isEven(-3)).toBeFalse();
-  //   });
-  // });
+    expect(result[1]).toBeCloseTo(-9.33, 1);
+  });
+
+  it('should not divide by zero when there is no position', () => {
+    let result = SecurityUtil.getTimeWeightedReturns([
+      {positionValue: 0, netCashFlow: 0, dailyProfit: 0},
+      {positionValue: 0, netCashFlow: 0, dailyProfit: 5},
+    ]);
+
+    expect(result).toEqual([0, 0]);
+  });
+
+  it('should sum the profit of a period without the first day', () => {
+    expect(SecurityUtil.getProfitOfPeriod([{dailyProfit: 50}, {dailyProfit: 10}, {dailyProfit: -4}])).toBe(6);
+  });
 });

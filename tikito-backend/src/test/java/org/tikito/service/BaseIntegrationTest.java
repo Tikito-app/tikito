@@ -94,9 +94,6 @@ public class BaseIntegrationTest extends BaseTest {
     protected HistoricalSecurityHoldingValueRepository historicalSecurityHoldingValueRepository;
 
     @Autowired
-    protected AggregatedHistoricalSecurityHoldingValueRepository aggregatedHistoricalSecurityHoldingValueRepository;
-
-    @Autowired
     protected AggregatedHistoricalMoneyHoldingValueRepository aggregatedHistoricalMoneyHoldingValueRepository;
 
     @Autowired

@@ -2,6 +2,11 @@ import {SecurityHoldingValue} from "./dto/security/security-holding-value";
 import AggregatedHistoricalHoldingsValue from "./dto/security/aggregated-historical-holdings-value";
 import HistoricalHoldingValue from "./dto/security/historical-holding-value";
 
+export class TimeWeightedReturnState {
+  cumulative: number = 1;
+  previousPositionValue: number | null = null;
+}
+
 export class SecurityUtil {
   static getPerformance(holdingValue: SecurityHoldingValue): number {
     let initialCosts = -holdingValue.maxCashInvested;
@@ -11,14 +16,40 @@ export class SecurityUtil {
 
   }
 
-  static getPerformanceBetween(holdingValue: HistoricalHoldingValue, previousHoldingValue: HistoricalHoldingValue): number {
-    let initialCosts = holdingValue.totalCashInvested + holdingValue.totalAdministrativeCosts + holdingValue.totalTaxes;
-    let previousInitialCosts = previousHoldingValue.totalCashInvested + previousHoldingValue.totalAdministrativeCosts + previousHoldingValue.totalTaxes;
-    let currentValue = this.getTotalProfit(holdingValue);
-    let previousValue = this.getTotalProfit(previousHoldingValue);
-    let startTotalValue = previousValue - previousInitialCosts;
-    let currentTotalValue = currentValue - initialCosts;
-    return (currentTotalValue - startTotalValue) / startTotalValue;
+  /**
+   * Calculates the time weighted return (in percentages) of a position, cumulative from the first value in the list.
+   * Because it is calculated from the daily profit and cash flow, the result is the performance of exactly the given
+   * period, no matter how much money was put in or taken out in between. The first value is the start (0%).
+   *
+   * Every day has a return of dailyProfit / (value at the start of the day + money bought that day).
+   */
+  static getTimeWeightedReturns(values: { positionValue: number, netCashFlow: number, dailyProfit: number }[]): number[] {
+    let state = new TimeWeightedReturnState();
+    return values.map(value => this.advanceTimeWeightedReturn(state, value));
+  }
+
+  /**
+   * Adds a single day to the time weighted return and returns the cumulative return in percentages.
+   */
+  static advanceTimeWeightedReturn(state: TimeWeightedReturnState, value: { positionValue: number, netCashFlow: number, dailyProfit: number }): number {
+    if (state.previousPositionValue != null) {
+      // Money that is bought today is invested for the price movement of today, so it belongs to the base.
+      // Sells are executed first and earn the movement up to the sale, so they don't reduce the base.
+      let base = state.previousPositionValue + Math.max(value.netCashFlow, 0);
+      if (base > 0) {
+        state.cumulative *= 1 + value.dailyProfit / base;
+      }
+    }
+    state.previousPositionValue = value.positionValue;
+    return (state.cumulative - 1) * 100;
+  }
+
+  /**
+   * The profit made in the given period, without the effect of money flowing in or out. The first value is the start
+   * of the period and therefore does not count.
+   */
+  static getProfitOfPeriod(values: { dailyProfit: number }[]): number {
+    return values.slice(1).reduce((sum, value) => sum + value.dailyProfit, 0);
   }
 
   static getPerformanceAggregated(holdingValue: AggregatedHistoricalHoldingsValue): number {
@@ -72,8 +103,10 @@ export class SecurityUtil {
 
   static aggregateHistoricalHoldingValue(v1: HistoricalHoldingValue, v2: HistoricalHoldingValue) {
     if (v1 == null) {
-      return v2;
+      return Object.assign(new HistoricalHoldingValue(), v2);
     }
+    v1.netCashFlow += v2.netCashFlow;
+    v1.dailyProfit += v2.dailyProfit;
     v1.amount += v2.amount;
     v1.maxCashInvested += v2.maxCashInvested;
     v1.cashOnHand += v2.cashOnHand;

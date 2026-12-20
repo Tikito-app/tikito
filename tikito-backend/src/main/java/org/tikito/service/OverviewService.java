@@ -1,29 +1,29 @@
 package org.tikito.service;
 
 import org.tikito.dto.OverviewDto;
-import org.tikito.entity.security.AggregatedHistoricalSecurityHoldingValue;
-import org.tikito.repository.AggregatedHistoricalSecurityHoldingValueRepository;
+import org.tikito.dto.security.AggregatedHistoricalSecurityHoldingValueDto;
+import org.tikito.repository.HistoricalSecurityHoldingValueRepository;
 import org.springframework.stereotype.Service;
 
 @Service
 public class OverviewService {
-    private final AggregatedHistoricalSecurityHoldingValueRepository aggregatedHistoricalSecurityHoldingValueRepository;
+    private final HistoricalSecurityHoldingValueRepository historicalSecurityHoldingValueRepository;
 
-    public OverviewService(final AggregatedHistoricalSecurityHoldingValueRepository aggregatedHistoricalSecurityHoldingValueRepository) {
-        this.aggregatedHistoricalSecurityHoldingValueRepository = aggregatedHistoricalSecurityHoldingValueRepository;
+    public OverviewService(final HistoricalSecurityHoldingValueRepository historicalSecurityHoldingValueRepository) {
+        this.historicalSecurityHoldingValueRepository = historicalSecurityHoldingValueRepository;
     }
 
     public OverviewDto getOverview(final long userId) {
         final OverviewDto overviewDto = new OverviewDto();
 
-        aggregatedHistoricalSecurityHoldingValueRepository
-                .findLatestByUserId(userId)
+        historicalSecurityHoldingValueRepository
+                .aggregateLatest(userId)
                 .ifPresent(value -> apply(overviewDto, value));
 
         return overviewDto;
     }
 
-    private static void apply(final OverviewDto overviewDto, final AggregatedHistoricalSecurityHoldingValue value) {
+    private static void apply(final OverviewDto overviewDto, final AggregatedHistoricalSecurityHoldingValueDto value) {
         overviewDto.setPositionValue(value.getPositionValue());
         overviewDto.setTotalDividend(value.getTotalDividend());
         overviewDto.setTotalAdministrativeCosts(value.getTotalAdministrativeCosts());

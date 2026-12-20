@@ -196,10 +196,6 @@ public class SecurityImportService {
 
         result.getNewSecurityHoldings().forEach(securityHolding ->
                 jobFactoryService.addJob(Job.security(JobType.RECALCULATE_HISTORICAL_SECURITY_VALUES, securityHolding.getSecurityId(), userId).build()));
-
-        if (!result.getNewSecurityHoldings().isEmpty()) {
-            jobFactoryService.addJob(Job.create(JobType.RECALCULATE_AGGREGATED_HISTORICAL_SECURITY_VALUES).userId(userId).build());
-        }
     }
 
     /**

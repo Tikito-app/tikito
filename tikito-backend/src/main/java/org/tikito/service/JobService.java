@@ -67,15 +67,12 @@ public class JobService {
                     jobFactoryService.addJob(Job.security(JobType.UPDATE_SECURITY_PRICES, transaction.getSecurityId()).build());
                     jobFactoryService.addJob(Job.security(JobType.RECALCULATE_HISTORICAL_SECURITY_VALUES, transaction.getSecurityId(), userId).build());
                 });
-        jobFactoryService.addJob(Job.user(JobType.RECALCULATE_AGGREGATED_HISTORICAL_SECURITY_VALUES, userId).build());
     }
 
     @Transactional
     public void updateAllSecurityValues(final long userId) {
         securityHoldingRepository.findByUserId(userId).forEach(holding ->
                 jobFactoryService.addJob(Job.security(JobType.RECALCULATE_HISTORICAL_SECURITY_VALUES, holding.getSecurityId(), userId).build()));
-
-        jobFactoryService.addJob(Job.user(JobType.RECALCULATE_AGGREGATED_HISTORICAL_SECURITY_VALUES, userId).build());
     }
 
     @Transactional(readOnly = true)

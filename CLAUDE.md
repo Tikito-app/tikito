@@ -151,3 +151,6 @@ The ui then could transform the actual value to the then applicable currency set
 A security holding is stored twice. 
 Once with an account id and once without.
 The security holding without an account, is the aggregated amount of securities for all accounts.
+### Security performance
+`HistoricalSecurityHoldingValue` is stored per day, per holding. Besides the cumulative totals it stores the per-day `netCashFlow` (money bought/sold) and `dailyProfit` (change of the worth without that cash flow). Any period or filter can therefore be calculated: the aggregated values are summed on request (`POST /api/security/holding/historical-values/aggregated`, nothing is persisted), and the UI calculates the time weighted return from them (`SecurityUtil.getTimeWeightedReturns`).
+Security amounts are fractional (crypto, fractional shares).

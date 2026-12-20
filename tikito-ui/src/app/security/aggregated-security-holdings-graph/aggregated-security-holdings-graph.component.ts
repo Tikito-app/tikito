@@ -43,6 +43,12 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
   @Input()
   height: number;
 
+  @Input()
+  securityHoldingFilter: SecurityHoldingFilter | null = null;
+
+  @Input()
+  onFilterUpdateCallback: EventEmitter<SecurityHoldingFilter> | null = null;
+
   initOptions: any = {};
   heightCss: string;
 
@@ -56,12 +62,18 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
       this.initOptions = this.height == null ? {} : {'height': this.height};
       this.heightCss = this.height == null ? '' : 'height: ' + this.height + 'px;';
 
+      if (this.onFilterUpdateCallback != null) {
+        this.onFilterUpdateCallback.subscribe(filter => {
+          this.securityHoldingFilter = filter;
+          this.resetGraph();
+        });
+      }
       this.resetGraph();
     });
   }
 
   resetGraph() {
-    this.api.getAggregatedHistoricalValues().subscribe(historicalValues => {
+    this.api.getAggregatedHistoricalValues(this.securityHoldingFilter).subscribe(historicalValues => {
       this.historicalValues = historicalValues;
       this.generateGraph();
     });
@@ -75,11 +87,12 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
     let worthValues: number[] = [];
     let positionValues: number[] = [];
     let holdingValuePerDate: any = {};
-    let performanceValues: number[] = [];
+    let performanceValues: number[] = SecurityUtil.getTimeWeightedReturns(this.historicalValues);
+    let performancePerDate: any = {};
     let totalCashWithdrawn: number[] = [];
     let totalCashInvested: number[] = [];
 
-    for (let holdingValue of this.historicalValues) {
+    for (let [index, holdingValue] of this.historicalValues.entries()) {
       let formattedDate = Util.formatDate(new Date(holdingValue.date), Util.DATE_FORMAT);
       dates.push(formattedDate);
       holdingValuePerDate[formattedDate] = holdingValue;
@@ -91,7 +104,7 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
       worthValues.push(holdingValue.worth);
       totalCashWithdrawn.push(holdingValue.totalCashWithdrawn);
       totalCashInvested.push(holdingValue.totalCashInvested);
-      performanceValues.push(SecurityUtil.getPerformanceAggregated(holdingValue));
+      performancePerDate[formattedDate] = performanceValues[index];
     }
 
     let series = [];
@@ -152,7 +165,7 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
     });
 
 
-    let tooltip = !this.showTooltip ? {} : this.getTooltip(holdingValuePerDate)
+    let tooltip = !this.showTooltip ? {} : this.getTooltip(holdingValuePerDate, performancePerDate)
 // https://echarts.apache.org/examples/en/editor.html?c=multiple-y-axis
     let options: any = {
       xAxis: {
@@ -204,7 +217,7 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
   }
 
 
-  private getTooltip(holdingValuePerDate: any) {
+  private getTooltip(holdingValuePerDate: any, performancePerDate: any) {
     return {
       trigger: 'axis',
       axisPointer: {
@@ -217,7 +230,7 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
         let date = params[0].axisValue;
         let holdingValue = holdingValuePerDate[date];
         let currentHoldingValue = (holdingValue.price * holdingValue.amount);
-        let performance = SecurityUtil.getPerformanceAggregated(holdingValue);
+        let performance = performancePerDate[date];
 
         function getMarker(params: any, field: SecurityHoldingGraphDisplayField) {
           for (let param of params) {

@@ -17,7 +17,7 @@ public class SecurityTransactionImportLine {
     private String productName; // filled for new isins
     private String currency;
     private long currencyId;
-    private int amount;
+    private double amount;
     private double price;
     private String description;
     private SecurityTransactionType transactionType;

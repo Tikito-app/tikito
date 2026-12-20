@@ -1,13 +1,12 @@
 package org.tikito.service;
 
 import jakarta.persistence.EntityManager;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.tikito.controller.request.CreateOrUpdateBudgetRequest;
 import org.tikito.controller.request.CreateOrUpdateLoanPartRequest;
 import org.tikito.controller.request.CreateOrUpdateLoanRequest;
-import org.tikito.controller.request.CreateOrUpdateBudgetRequest;
 import org.tikito.controller.request.CreateOrUpdateMoneyTransactionGroupRequest;
 import org.tikito.dto.DateRange;
 import org.tikito.dto.loan.LoanInterestDto;
@@ -26,8 +25,8 @@ import org.tikito.entity.security.*;
 import org.tikito.exception.EmailAlreadyExistsException;
 import org.tikito.exception.PasswordNotLongEnoughException;
 import org.tikito.repository.*;
-import org.tikito.service.money.MoneyHoldingService;
 import org.tikito.service.money.BudgetService;
+import org.tikito.service.money.MoneyHoldingService;
 import org.tikito.service.money.MoneyTransactionGroupService;
 import org.tikito.service.security.SecurityHoldingService;
 
@@ -44,7 +43,6 @@ import java.util.*;
 @Service
 @Profile("data-generator")
 @Transactional
-@Slf4j
 public class DataGenerator {
     private static final long USER_ID = 1;
     private static long EURO_ID = 1;
@@ -130,7 +128,6 @@ public class DataGenerator {
             generateSecurityTransactions(security, STOCK_ACCOUNT.getId());
         });
         securities.forEach(security -> securityHoldingService.recalculateHistoricalValue(USER_ID, security.getId()));
-        securityHoldingService.recalculateAggregatedHistoricalHoldingValues(USER_ID);
 
         generateMoneyHoldings();
         final long mortgageGroupId = generateMoneyTransactionGroups();

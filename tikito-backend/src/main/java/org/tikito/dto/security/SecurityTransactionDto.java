@@ -20,7 +20,7 @@ public class SecurityTransactionDto {
     protected String isin;
     protected long accountId;
     protected long currencyId;
-    protected int amount;
+    protected double amount;
     protected double price;
     protected double exchangeRate;
     protected String description;
@@ -56,7 +56,7 @@ public class SecurityTransactionDto {
     public static String getUniqueKey(final long accountId,
                                       final String isin,
                                       final Instant timestamp,
-                                      final int amount,
+                                      final double amount,
                                       final double price,
                                       final SecurityTransactionType transactionType,
                                       final Double cash) {

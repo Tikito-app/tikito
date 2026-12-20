@@ -18,7 +18,7 @@ public class HistoricalSecurityHoldingValueDto {
     private LocalDate date;
     private long currencyId;
     private double exchangeRate;
-    private int amount = 0;
+    private double amount = 0;
     private double price = 0;
     private double totalDividend = 0;
     private double totalAdministrativeCosts = 0;
@@ -29,6 +29,16 @@ public class HistoricalSecurityHoldingValueDto {
     private double worth = 0;
     private double maxCashInvested = 0;
     private double cashOnHand = 0;
+    /**
+     * Money that flowed into (positive) or out of (negative) the position on this specific day by buying or selling.
+     * It is not cumulative, which is what makes it possible to calculate a return for any period.
+     */
+    private double netCashFlow = 0;
+    /**
+     * The change of the worth on this specific day (price movement, dividend, taxes and costs), without the effect of
+     * money flowing in or out of the position.
+     */
+    private double dailyProfit = 0;
 
     public HistoricalSecurityHoldingValueDto(final LocalDate date, final HistoricalSecurityHoldingValueDto previousValue) {
         this.date = date;

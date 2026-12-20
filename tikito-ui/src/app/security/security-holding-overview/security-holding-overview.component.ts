@@ -1,5 +1,6 @@
 import {Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {MatTab, MatTabGroup} from "@angular/material/tabs";
+import {AggregatedSecurityHoldingsGraphComponent} from "../aggregated-security-holdings-graph/aggregated-security-holdings-graph.component";
 import {SecurityHoldingGraphComponent} from "../security-holding-graph/security-holding-graph.component";
 import {TranslatePipe} from "@ngx-translate/core";
 import {ActivatedRoute, NavigationEnd, Router} from "@angular/router";
@@ -28,12 +29,21 @@ import {Account} from "../../dto/account";
 import {AccountApi} from "../../api/account-api";
 import {Security} from "../../dto/security/security";
 
+export enum SecurityPeriod {
+  ONE_MONTH = '1m',
+  THREE_MONTHS = '3m',
+  YEAR_TO_DATE = 'ytd',
+  ONE_YEAR = '1y',
+  ALL = 'all'
+}
+
 @Component({
     selector: 'app-security-holding-overview',
     imports: [
     MatTab,
     MatTabGroup,
     SecurityHoldingGraphComponent,
+    AggregatedSecurityHoldingsGraphComponent,
     SecurityTransactionListComponent,
     MatButton,
     MatCard,
@@ -89,8 +99,6 @@ export class SecurityHoldingOverviewComponent implements OnInit {
         securityIds: new FormControl(),
         dateRange: new FormControl(),
         startDate: new FormControl(),
-        startAtZeroFromBeginning: new FormControl(),
-        startAtZeroAfterDateAggregation: new FormControl(),
         aggregateDateRange: new FormControl(),
       });
 
@@ -117,8 +125,6 @@ export class SecurityHoldingOverviewComponent implements OnInit {
     }
 
     this.form.controls['securityIds'].setValue(this.securityIds == null ? [] : this.securityIds.split(',').map(v => parseInt(v)));
-    this.form.controls['startAtZeroFromBeginning'].setValue(UserPreferenceService.get(UserPreference.SECURITY_START_AT_ZERO_FROM_BEGINNING, true) || this.form.value.nonGrouped);
-    this.form.controls['startAtZeroAfterDateAggregation'].setValue(UserPreferenceService.get(UserPreference.SECURITY_START_AT_ZERO_AFTER_DATE_RANGE, true));
     this.form.controls['aggregateDateRange'].setValue(UserPreferenceService.get(UserPreference.SECURITY_AGGREGATE_DATE_RANGE, true));
     this.form.controls['dateRange'].setValue(UserPreferenceService.get(UserPreference.SECURITY_DATE_RANGE, null));
     this.form.controls['accountIds'].setValue(UserPreferenceService.get(UserPreference.SECURITY_ACCOUNT_IDS, '').toString().split(',').map(v => parseInt(v)));
@@ -176,8 +182,6 @@ export class SecurityHoldingOverviewComponent implements OnInit {
     filter.securityIds = this.filterNonNull(this.form.value.securityIds);
     filter.dateRange = this.form.value.dateRange;
     filter.startDate = this.form.value.startDate;
-    filter.startAtZeroAfterDateAggregation = this.form.value.startAtZeroAfterDateAggregation;
-    filter.startAtZeroFromBeginning = this.form.value.startAtZeroFromBeginning;
     return filter;
   }
 
@@ -199,16 +203,40 @@ export class SecurityHoldingOverviewComponent implements OnInit {
 
 
   onAggregateDateRangeChanged(checked: boolean) {
-    if (this.form.value.aggregateDateRange) {
-      if (this.form.value.nonGrouped) {
-        this.form.controls['startAtZeroFromBeginning'].setValue(true);
-        UserPreferenceService.set(UserPreference.SECURITY_START_AT_ZERO_FROM_BEGINNING, true);
-      }
-    } else {
+    if (!this.form.value.aggregateDateRange) {
       this.UserPreferenceService.set(UserPreference.SECURITY_DATE_RANGE, null);
       this.form.controls['dateRange'].setValue(null);
     }
     UserPreferenceService.onCheckboxChange(UserPreference.SECURITY_AGGREGATE_DATE_RANGE, checked);
+  }
+
+  /**
+   * Sets the start date to the beginning of the given period (or clears it for 'all') and updates the graphs.
+   * The performance is calculated from the start date, so these are the periods the performance is shown for.
+   */
+  onPeriodSelected(period: SecurityPeriod) {
+    let startDate: Date | null = new Date();
+    startDate.setHours(0, 0, 0, 0);
+    switch (period) {
+      case SecurityPeriod.ONE_MONTH:
+        startDate.setMonth(startDate.getMonth() - 1);
+        break;
+      case SecurityPeriod.THREE_MONTHS:
+        startDate.setMonth(startDate.getMonth() - 3);
+        break;
+      case SecurityPeriod.YEAR_TO_DATE:
+        startDate = new Date(startDate.getFullYear(), 0, 1);
+        break;
+      case SecurityPeriod.ONE_YEAR:
+        startDate.setFullYear(startDate.getFullYear() - 1);
+        break;
+      default:
+        startDate = null;
+    }
+    this.form.controls['startDate'].setValue(startDate);
+    UserPreferenceService.onDatePickerChange(UserPreference.SECURITY_START_DATE, startDate);
+    this.resetUrlFromFilter();
+    this.onUpdateFilterButtonClicked();
   }
 
   filterNonNull(array: any) {
@@ -218,6 +246,7 @@ export class SecurityHoldingOverviewComponent implements OnInit {
     return array.filter((entry: any) => entry != null && !isNaN(entry))
   }
 
+  protected readonly SecurityPeriod = SecurityPeriod;
   protected readonly Util = Util;
   protected readonly UserPreference = UserPreference;
   protected readonly UserPreferenceService = UserPreferenceService;

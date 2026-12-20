@@ -15,8 +15,10 @@ import org.tikito.service.CacheService;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Transactional
 public class SecurityStepDefinitions extends BaseStepDefinitions {
@@ -24,11 +26,6 @@ public class SecurityStepDefinitions extends BaseStepDefinitions {
     @Given("default securities")
     public void default_securities() {
         withDefaultSecurities();
-    }
-
-    @When("aggregated historical security values for user {int} are recalculated")
-    public void recalculate_historical_security_values(final int userId) {
-        securityHoldingService.recalculateAggregatedHistoricalHoldingValues(userId);
     }
 
     @When("security prices are:")
@@ -95,12 +92,6 @@ public class SecurityStepDefinitions extends BaseStepDefinitions {
     public void historicalSecurityHoldingValuesAre(final List<Map<String, String>> expected) {
         final List<HistoricalSecurityHoldingValueDto> persisted = historicalSecurityHoldingValueRepository.findAll().stream().map(HistoricalSecurityHoldingValue::toDto).toList();
         equals(expected, persisted, this::historicalSecurityHoldingValueEquals, false, "date", HistoricalSecurityHoldingValueDto::getDate);
-    }
-
-    @Then("aggregated historical security holding values persisted have:")
-    public void aggregatedHistoricalSecurityHoldingValuesAre(final List<Map<String, String>> expected) {
-        final List<AggregatedHistoricalSecurityHoldingValueDto> persisted = aggregatedHistoricalSecurityHoldingValueRepository.findAll().stream().map(AggregatedHistoricalSecurityHoldingValue::toDto).toList();
-        equals(expected, persisted, this::aggregatedHistoricalSecurityHoldingValueEquals, false, "date", AggregatedHistoricalSecurityHoldingValueDto::getDate);
     }
 
     private String securityEquals(final Map<String, String> expectedMap, final SecurityDto persisted) {
@@ -208,7 +199,7 @@ public class SecurityStepDefinitions extends BaseStepDefinitions {
         }
         if (expectedMap.containsKey("account")) {
             final Long accountId = getAccountId(expectedMap, accountRepository, userAccountRepository);
-            if(accountId == null && persisted.getAccountId() != null) {
+            if (accountId == null && persisted.getAccountId() != null) {
                 return "account";
             } else if (accountId != null && persisted.getAccountId() != null && accountId.longValue() != persisted.getAccountId()) {
                 return "account";
@@ -269,7 +260,7 @@ public class SecurityStepDefinitions extends BaseStepDefinitions {
         }
         if (expectedMap.containsKey("account")) {
             final Long accountId = getAccountId(expectedMap, accountRepository, userAccountRepository);
-            if(accountId == null && persisted.getAccountId() != null) {
+            if (accountId == null && persisted.getAccountId() != null) {
                 return "account";
             } else if (accountId != null && persisted.getAccountId() != null && accountId.longValue() != persisted.getAccountId()) {
                 return "account";
@@ -323,61 +314,8 @@ public class SecurityStepDefinitions extends BaseStepDefinitions {
         if (expectedMap.containsKey("cashOnHand") && Double.parseDouble(expectedMap.get("cashOnHand")) != persisted.getCashOnHand()) {
             return "cashOnHand";
         }
-        if (expectedMap.containsKey("performance") && !isDoubleEquals(Double.parseDouble(expectedMap.get("performance")),SecurityTestHelper.getPerformance(persisted))) {
+        if (expectedMap.containsKey("performance") && !isDoubleEquals(Double.parseDouble(expectedMap.get("performance")), SecurityTestHelper.getPerformance(persisted))) {
             return "performance";
-        }
-
-        return null;
-    }
-
-    private String aggregatedHistoricalSecurityHoldingValueEquals(final Map<String, String> expectedMap, final AggregatedHistoricalSecurityHoldingValueDto persisted) {
-        if (expectedMap.containsKey("id") && Long.parseLong(expectedMap.get("id")) != persisted.getId()) {
-            return "id";
-        }
-        if (expectedMap.containsKey("userId") && Long.parseLong(expectedMap.get("userId")) != persisted.getUserId()) {
-            return "userId";
-        }
-
-        if (expectedMap.containsKey("accountIds")) {
-            final Set<Long> expectedAccountIds = Arrays.stream(expectedMap.get("accountIds").split(","))
-                    .map(Long::parseLong)
-                    .collect(Collectors.toSet());
-            if (!Objects.equals(expectedAccountIds, persisted.getAccountIds())) {
-                return "accountIds";
-            }
-        }
-        if (expectedMap.containsKey("date") && !Objects.equals(LocalDate.parse(expectedMap.get("date")), persisted.getDate())) {
-            return "date";
-        }
-        if (expectedMap.containsKey("positionValue") && Double.parseDouble(expectedMap.get("positionValue")) != persisted.getPositionValue()) {
-            return "positionValue";
-        }
-        if (expectedMap.containsKey("totalDividend") && Double.parseDouble(expectedMap.get("totalDividend")) != persisted.getTotalDividend()) {
-            return "totalDividend";
-        }
-        if (expectedMap.containsKey("totalAdministrativeCosts") && Double.parseDouble(expectedMap.get("totalAdministrativeCosts")) != persisted.getTotalAdministrativeCosts()) {
-            return "totalAdministrativeCosts";
-        }
-        if (expectedMap.containsKey("totalTaxes") && Double.parseDouble(expectedMap.get("totalTaxes")) != persisted.getTotalTaxes()) {
-            return "totalTaxes";
-        }
-        if (expectedMap.containsKey("totalTransactionCosts") && Double.parseDouble(expectedMap.get("totalTransactionCosts")) != persisted.getTotalTransactionCosts()) {
-            return "totalTransactionCosts";
-        }
-        if (expectedMap.containsKey("totalCashInvested") && Double.parseDouble(expectedMap.get("totalCashInvested")) != persisted.getTotalCashInvested()) {
-            return "totalCashInvested";
-        }
-        if (expectedMap.containsKey("totalCashWithdrawn") && Double.parseDouble(expectedMap.get("totalCashWithdrawn")) != persisted.getTotalCashWithdrawn()) {
-            return "totalCashWithdrawn";
-        }
-        if (expectedMap.containsKey("worth") && Double.parseDouble(expectedMap.get("worth")) != persisted.getWorth()) {
-            return "worth";
-        }
-        if (expectedMap.containsKey("maxCashInvested") && Double.parseDouble(expectedMap.get("maxCashInvested")) != persisted.getMaxCashInvested()) {
-            return "maxCashInvested";
-        }
-        if (expectedMap.containsKey("cashOnHand") && Double.parseDouble(expectedMap.get("cashOnHand")) != persisted.getCashOnHand()) {
-            return "cashOnHand";
         }
 
         return null;

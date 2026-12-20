@@ -53,6 +53,11 @@ public class SecurityHoldingController {
 
     @GetMapping("/aggregated-historical-values")
     public ResponseEntity<List<AggregatedHistoricalSecurityHoldingValueDto>> getAggregatedHistoricalHoldingValues(final AuthUser authUser) {
-        return ResponseEntity.ok(securityHoldingService.getAggregatedHistoricalHoldingValues(authUser.getId()));
+        return ResponseEntity.ok(securityHoldingService.getAggregatedHistoricalHoldingValues(authUser.getId(), new SecurityHoldingFilter()));
+    }
+
+    @PostMapping("/historical-values/aggregated")
+    public ResponseEntity<List<AggregatedHistoricalSecurityHoldingValueDto>> getAggregatedHistoricalHoldingValues(final AuthUser authUser, @Valid @RequestBody final SecurityHoldingFilter filter) {
+        return ResponseEntity.ok(securityHoldingService.getAggregatedHistoricalHoldingValues(authUser.getId(), filter));
     }
 }

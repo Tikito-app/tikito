@@ -11,4 +11,6 @@ export class SecurityHoldingValue {
   worth: number = 0;
   cashOnHand: number = 0;
   maxCashInvested: number = 0;
+  netCashFlow: number = 0;
+  dailyProfit: number = 0;
 }

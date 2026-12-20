@@ -1,6 +1,5 @@
 package org.tikito.service;
 
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,7 +11,6 @@ import org.tikito.service.job.JobType;
 import java.util.Set;
 
 @Service
-@Slf4j
 public class JobFactoryService {
     private final JobRepository jobRepository;
 
@@ -23,7 +21,6 @@ public class JobFactoryService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void addJob(final Job job) {
         switch (job.getJobType()) {
-            case RECALCULATE_AGGREGATED_HISTORICAL_SECURITY_VALUES:
             case RECALCULATE_AGGREGATED_HISTORICAL_MONEY_VALUES:
             case GROUP_MONEY_TRANSACTIONS:
                 jobRepository.deleteByJobTypeAndUserId(job.getJobType(), job.getUserId());

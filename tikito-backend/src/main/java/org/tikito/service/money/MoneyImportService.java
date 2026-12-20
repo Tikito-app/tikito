@@ -235,7 +235,6 @@ public class MoneyImportService {
         if (!result.getImportedTransactions().isEmpty()) {
             jobFactorService.addJob(Job.account(JobType.RECALCULATE_HISTORICAL_MONEY_VALUES, accountId, userId).build());
             jobFactorService.addJob(Job.account(JobType.GROUP_MONEY_TRANSACTIONS, accountId, userId).build());
-            jobFactorService.addJob(Job.create(JobType.RECALCULATE_AGGREGATED_HISTORICAL_SECURITY_VALUES).userId(userId).build());
         }
     }
 

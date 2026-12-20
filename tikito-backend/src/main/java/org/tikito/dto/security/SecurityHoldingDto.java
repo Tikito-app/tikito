@@ -15,7 +15,7 @@ public class SecurityHoldingDto {
     private Long accountId;
     private Long securityId;
     private long currencyId;
-    private int amount;
+    private double amount;
     private double price;
     private double totalDividend;
     private double totalAdministrativeCosts;

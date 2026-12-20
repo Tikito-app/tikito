@@ -17,7 +17,7 @@ public class SecurityTransactionExportDto {
     private String isin;
     private String accountName;
     private String currency;
-    private int amount;
+    private double amount;
     private double price;
     private String description;
     private Instant timestamp;
