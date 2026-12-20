@@ -1,0 +1,41 @@
+<div class="main-side-column main-column">
+  <button mat-button (click)="routeToSecurities()"><mat-icon>arrow_back</mat-icon> {{'admin/security/security-performance-reference/back' | translate}}</button>
+</div>
+<div class="main-center-column-small main-column">
+  <mat-card class="full-width" style="width: 100%;">
+    <mat-card-header>
+      <mat-card-title>{{ 'admin/security/security-performance-references' | translate }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @for (reference of references; track reference.id) {
+        <div [attr.data-cy]="'security-performance-reference'">
+          <strong>{{ reference.name }}</strong> &mdash; {{ reference.isin }} &mdash; {{ reference.symbol ?? '-' }}
+          &mdash; {{ getCurrencyName(reference.currencyId) || '-' }} &mdash; {{ reference.lastPriceDate ?? ('admin/security/security-performance-reference/no-prices' | translate) }}
+          <button mat-button color="warn" style="float: right;" [attr.data-cy]="'delete-button'"
+                  (click)="onDeleteClicked(reference)">{{ 'delete' | translate }}</button>
+        </div>
+      }
+      <br/>
+      <form [formGroup]="form">
+        <mat-form-field appearance="fill" class="full-width">
+          <mat-label>{{ 'admin/security/security-performance-reference/name' | translate }}</mat-label>
+          <input type="text" [attr.data-cy]="'name'" matInput formControlName="name">
+        </mat-form-field>
+        <br/>
+        <mat-form-field appearance="fill" class="full-width">
+          <mat-label>{{ 'admin/security/security-performance-reference/isin' | translate }}</mat-label>
+          <input type="text" [attr.data-cy]="'isin'" matInput formControlName="isin">
+        </mat-form-field>
+        <br/>
+        <mat-form-field appearance="fill" class="full-width">
+          <mat-label>{{ 'admin/security/security-performance-reference/symbol' | translate }}</mat-label>
+          <input type="text" [attr.data-cy]="'symbol'" matInput formControlName="symbol">
+        </mat-form-field>
+        <br/>
+        <button mat-raised-button color="primary" [attr.data-cy]="'save-button'" [disabled]="form.invalid"
+                (click)="onAddClicked()">{{ 'admin/security/security-performance-reference/add' | translate }}</button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>
+<div class="main-side-column main-column"></div>

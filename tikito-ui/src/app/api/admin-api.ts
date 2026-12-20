@@ -7,6 +7,7 @@ import {Security} from "../dto/security/security";
 import {SecurityType} from "../dto/security/security-type";
 import {Account} from "../dto/account";
 import {Isin} from "../dto/isin";
+import {SecurityPerformanceReference} from "../dto/security/security-performance-reference";
 import {HttpRequestMethod} from "../dto/http-request-method";
 
 @Injectable({
@@ -74,6 +75,22 @@ export class AdminApi {
         validFrom: validFrom,
         validTo: validTo,
       }));
+  }
+
+  getSecurityPerformanceReferences(): Observable<SecurityPerformanceReference[]> {
+    return this.http.httpGetList(SecurityPerformanceReference, new HttpRequestData()
+      .withUrl('/api/admin/securities/security-performance-references'));
+  }
+
+  createSecurityPerformanceReference(name: string, isin: string, symbol: string): Observable<SecurityPerformanceReference> {
+    return this.http.httpPostSingle(SecurityPerformanceReference, new HttpRequestData()
+      .withUrl('/api/admin/securities/security-performance-references')
+      .withBody({name: name, isin: isin, symbol: symbol}));
+  }
+
+  deleteSecurityPerformanceReference(id: number): Observable<void> {
+    return this.http.httpDelete(new HttpRequestData()
+      .withUrl('/api/admin/securities/security-performance-references/' + id));
   }
 
   getIsin(isin: string): Observable<Isin> {

@@ -25,6 +25,7 @@ import {InitialInstallationComponent} from "./initial-installation/initial-insta
 import {AdminComponent} from "./admin/admin/admin.component";
 import {AdminUsersComponent} from "./admin/admin-users/admin-users.component";
 import {AdminSecurityListComponent} from "./admin/security/admin-security-list/admin-security-list.component";
+import {AdminSecurityPerformanceReferenceComponent} from "./admin/security/admin-security-performance-reference/admin-security-performance-reference.component";
 import {AdminSecurityFormComponent} from "./admin/security/admin-security-form/admin-security-form.component";
 import {
   AdminSecurityIsinListComponent
@@ -82,6 +83,7 @@ export const routes: Routes = [
   {path: 'admin/logs', component: LogsListComponent, data: {menu: 'admin'}},
 
   {path: 'admin/security', component: AdminSecurityListComponent, data: {menu: 'admin'}},
+  {path: 'admin/security/security-performance-references', component: AdminSecurityPerformanceReferenceComponent, data: {menu: 'admin'}},
   {path: 'admin/security/:securityId', component: AdminSecurityFormComponent, data: {menu: 'admin'}},
   {path: 'admin/security/:securityId/isin', component: AdminSecurityIsinListComponent, data: {menu: 'admin'}},
   {path: 'admin/security/:securityId/isin/:isin', component: AdminSecurityIsinFormComponent, data: {menu: 'admin'}},

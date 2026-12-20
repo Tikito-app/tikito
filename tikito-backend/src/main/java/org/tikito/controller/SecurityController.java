@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import org.tikito.auth.AuthUser;
 import org.tikito.controller.request.SecurityPriceRequest;
 import org.tikito.dto.security.IsinDto;
+import org.tikito.dto.security.SecurityPerformanceReferenceDto;
 import org.tikito.dto.security.SecurityDto;
 import org.tikito.dto.security.SecurityPriceDto;
 import org.tikito.dto.security.SecurityType;
@@ -30,6 +31,11 @@ public class SecurityController {
     public ResponseEntity<List<SecurityDto>> getSecurities(final AuthUser authUser, @RequestParam(name = "types", required = false) final String types) {
         return ResponseEntity.ok(securityService.getSecurities(types == null ? null :
                 Arrays.stream(types.split(",")).map(SecurityType::valueOf).collect(Collectors.toSet())));
+    }
+
+    @GetMapping("/security-performance-references")
+    public ResponseEntity<List<SecurityPerformanceReferenceDto>> getSecurityPerformanceReferences(final AuthUser authUser) {
+        return ResponseEntity.ok(securityService.getSecurityPerformanceReferences());
     }
 
     @GetMapping("/{securityId}")

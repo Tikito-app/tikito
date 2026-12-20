@@ -49,6 +49,11 @@
             <button mat-raised-button type="button" [attr.data-cy]="'period-all'" (click)="onPeriodSelected(SecurityPeriod.ALL)">{{'security/period/all' | translate}}</button>
           </div>
           <br/>
+          <mat-slide-toggle [checked]="showReferences" (change)="onShowReferencesChanged($event.checked)" data-cy="show-references">
+            {{ 'security/show-references' | translate }}
+          </mat-slide-toggle>
+          <br/>
+          <br/>
           <button mat-raised-button (click)="onUpdateFilterButtonClicked()" color="primary">{{'update' | translate}}</button><br/>
         </form>
       </mat-card-content>
@@ -58,8 +63,7 @@
 <div class="main-center-column main-column">
   @if (form) {
     <mat-tab-group>
-      <mat-tab [label]="'security/graph' | translate"> <app-security-holding-graph [height]="600" [showLegend]="true" [showTooltip]="true" (onChartSeriesSelectedCallback)="onChartSeriesSelectedCallback($event)" [onFilterUpdateCallback]="onFilterUpdateCallback" [securityHoldingFilter]="getTransactionFilter()"></app-security-holding-graph> </mat-tab>
-      <mat-tab [label]="'security/aggregated' | translate"> <app-aggregated-security-holdings-graph [height]="600" [showLegend]="true" [showTooltip]="true" [onFilterUpdateCallback]="onFilterUpdateCallback" [securityHoldingFilter]="getTransactionFilter()"></app-aggregated-security-holdings-graph> </mat-tab>
+      <mat-tab [label]="'security/graph' | translate"> <app-security-holding-graph [showReferences]="showReferences" [height]="600" [showLegend]="true" [showTooltip]="true" (onChartSeriesSelectedCallback)="onChartSeriesSelectedCallback($event)" [onFilterUpdateCallback]="onFilterUpdateCallback" [securityHoldingFilter]="getTransactionFilter()"></app-security-holding-graph> </mat-tab>
       <mat-tab [label]="'security/holding/transactions' | translate"> <app-security-transaction-list [onFilterUpdateCallback]="onFilterUpdateCallback" [securityHoldingFilter]="getTransactionFilter()"></app-security-transaction-list> </mat-tab>
     </mat-tab-group>
   }

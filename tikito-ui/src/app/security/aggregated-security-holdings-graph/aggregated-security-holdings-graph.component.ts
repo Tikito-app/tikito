@@ -1,6 +1,5 @@
-import {Component, EventEmitter, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import HistoricalHoldingValue from "../../dto/security/historical-holding-value";
-import {SecurityHoldingFilter} from "../../dto/security/security-holding-filter";
 import {SecurityApi} from "../../api/security-api";
 import {Util} from "../../util";
 import {SecurityUtil} from "../../security-util";
@@ -9,6 +8,8 @@ import {NgxEchartsDirective, provideEchartsCore} from "ngx-echarts";
 import * as echarts from "echarts/core";
 import AggregatedHistoricalHoldingsValue from "../../dto/security/aggregated-historical-holdings-value";
 import {AuthService} from "../../service/auth.service";
+import {PerformanceReferenceService, ReferenceData} from "../../service/performance-reference.service";
+import {forkJoin} from "rxjs";
 
 @Component({
     selector: 'app-aggregated-security-holdings-graph',
@@ -27,6 +28,7 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
   chartOption: any;
 
   historicalValues: AggregatedHistoricalHoldingsValue[];
+  referenceData: ReferenceData[] = [];
 
   @Input()
   startDate: Date | null;
@@ -43,18 +45,13 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
   @Input()
   height: number;
 
-  @Input()
-  securityHoldingFilter: SecurityHoldingFilter | null = null;
-
-  @Input()
-  onFilterUpdateCallback: EventEmitter<SecurityHoldingFilter> | null = null;
-
   initOptions: any = {};
   heightCss: string;
 
 
   constructor(private api: SecurityApi,
-              private authService: AuthService) {
+              private authService: AuthService,
+              private performanceReferenceService: PerformanceReferenceService) {
   }
 
   ngOnInit(): void {
@@ -62,19 +59,17 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
       this.initOptions = this.height == null ? {} : {'height': this.height};
       this.heightCss = this.height == null ? '' : 'height: ' + this.height + 'px;';
 
-      if (this.onFilterUpdateCallback != null) {
-        this.onFilterUpdateCallback.subscribe(filter => {
-          this.securityHoldingFilter = filter;
-          this.resetGraph();
-        });
-      }
       this.resetGraph();
     });
   }
 
   resetGraph() {
-    this.api.getAggregatedHistoricalValues(this.securityHoldingFilter).subscribe(historicalValues => {
+    forkJoin({
+      historicalValues: this.api.getAggregatedHistoricalValues(),
+      referenceData: this.performanceReferenceService.getReferenceData()
+    }).subscribe(({historicalValues, referenceData}) => {
       this.historicalValues = historicalValues;
+      this.referenceData = referenceData;
       this.generateGraph();
     });
   }
@@ -165,6 +160,21 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
     });
 
 
+    let isoDates = this.historicalValues.map(value => value.date);
+    this.referenceData.forEach((data, index) => {
+      let returns = SecurityUtil.getReferenceReturns(isoDates, data.prices, data.exchangeRates);
+      let color = Util.getColor(5 + index);
+      series.push({
+        data: returns,
+        name: data.reference.name,
+        yAxisIndex: 1,
+        type: 'line',
+        showSymbol: false,
+        color: color,
+        lineStyle: {color: color, width: 1}
+      });
+    });
+
     let tooltip = !this.showTooltip ? {} : this.getTooltip(holdingValuePerDate, performancePerDate)
 // https://echarts.apache.org/examples/en/editor.html?c=multiple-y-axis
     let options: any = {
@@ -218,6 +228,7 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
 
 
   private getTooltip(holdingValuePerDate: any, performancePerDate: any) {
+    let referenceNames = this.referenceData.map(data => data.reference.name);
     return {
       trigger: 'axis',
       axisPointer: {
@@ -250,7 +261,11 @@ export class AggregatedSecurityHoldingsGraphComponent implements OnInit {
           `<hr style="color: grey;">` +
             (holdingValue.totalDividend == 0 ? '' : `${getMarker(params, SecurityHoldingGraphDisplayField.DIVIDEND)} Dividend <span style="float: right; margin-left: 20px; color: ${Util.currencyColor(holdingValue.totalDividend)};">${Util.currencyFormat(holdingValue.totalDividend)}</span><br/>`) +
           `${getMarker(params, SecurityHoldingGraphDisplayField.CASH_ON_HAND)} Cash on hand <span style="float: right; margin-left: 20px; color: ${Util.currencyColor(holdingValue.cashOnHand)};">${Util.currencyFormat(holdingValue.cashOnHand)}</span><br/>` +
-          `${getMarker(params, SecurityHoldingGraphDisplayField.PERFORMANCE)} Performance <span style="float: right; margin-left: 20px; color: ${Util.currencyColor(performance)};">${Util.percentageFormat(performance)}</span><br/>`;
+          `${getMarker(params, SecurityHoldingGraphDisplayField.PERFORMANCE)} Performance <span style="float: right; margin-left: 20px; color: ${Util.currencyColor(performance)};">${Util.percentageFormat(performance)}</span><br/>` +
+          params
+            .filter((param: any) => referenceNames.includes(param.seriesName) && param.value != null)
+            .map((param: any) => `${param.marker} ${echarts.format.encodeHTML(param.seriesName)} <span style="float: right; margin-left: 20px; color: ${Util.currencyColor(param.value)};">${Util.percentageFormat(param.value)}</span><br/>`)
+            .join('');
 
 
       },

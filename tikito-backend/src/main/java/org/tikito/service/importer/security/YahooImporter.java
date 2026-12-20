@@ -75,6 +75,23 @@ public final class YahooImporter {
         }
     }
 
+    /**
+     * Retrieves the currency code (e.g. EUR) in which Yahoo quotes the symbol.
+     */
+    public static Optional<String> retrieveCurrencyCode(final String symbol) {
+        final LocalDate now = LocalDate.now();
+        final String url = getUrlForHistoricalPrices(symbol, now.minusDays(7), now);
+
+        try {
+            final JsonNode jsonNode = JsonMapper.shared().readTree(HttpUtil.downloadUrl(url));
+            final JsonNode currency = jsonNode.get("chart").get("result").get(0).get("meta").get("currency");
+            return currency == null ? Optional.empty() : Optional.ofNullable(currency.stringValue());
+        } catch (final ResourceNotFoundException | JacksonException | NullPointerException e) {
+            log.warn("Cannot retrieve currency for symbol {}", symbol, e);
+            return Optional.empty();
+        }
+    }
+
     private static String getUrlForHistoricalPrices(final String symbol, final LocalDate from, final LocalDate to) {
         final long endEpoch = to.atStartOfDay().toEpochSecond(ZoneOffset.UTC);
         final long startEpoch = from.atStartOfDay().toEpochSecond(ZoneOffset.UTC);

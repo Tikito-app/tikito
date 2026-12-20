@@ -125,6 +125,10 @@ export class AdminSecurityListComponent implements AfterViewInit {
     this.router.navigate(['/admin/security/' + security.id + '/isin']);
   }
 
+  routeToSecurityPerformanceReferences() {
+    this.router.navigate(['/admin/security/security-performance-references']);
+  }
+
   routeToAdmin() {
     this.router.navigate(['/admin']);
   }

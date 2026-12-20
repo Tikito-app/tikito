@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
+import {Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {SecurityApi} from "../../api/security-api";
 import HistoricalHoldingValue from "../../dto/security/historical-holding-value";
 import {Util} from "../../util";
@@ -10,6 +10,8 @@ import {SecurityUtil, TimeWeightedReturnState} from "../../security-util";
 import {TransactionDateRange} from "../../dto/money/money-transactions-filter";
 import {AuthService} from "../../service/auth.service";
 import moment from "moment";
+import {forkJoin, of} from "rxjs";
+import {PerformanceReferenceService, ReferenceData} from "../../service/performance-reference.service";
 
 class Serie {
   dividendValues: number[] = [];
@@ -37,7 +39,7 @@ class Serie {
         provideEchartsCore({ echarts }),
     ]
 })
-export class SecurityHoldingGraphComponent implements OnInit {
+export class SecurityHoldingGraphComponent implements OnInit, OnChanges {
 
   chartOption: any;
   DATE_FORMAT: string = 'DD-MM-yyyy';
@@ -66,6 +68,9 @@ export class SecurityHoldingGraphComponent implements OnInit {
   securityHoldingFilter: SecurityHoldingFilter;
 
   @Input()
+  showReferences: boolean = false;
+
+  @Input()
   onFilterUpdateCallback: EventEmitter<SecurityHoldingFilter>;
 
   @Output()
@@ -76,10 +81,12 @@ export class SecurityHoldingGraphComponent implements OnInit {
   heightCss: string;
   holdingsPerSecurityId: any = {};
   legendSelected: any;
+  referenceData: ReferenceData[] = [];
 
 
   constructor(private api: SecurityApi,
-              private authService: AuthService) {
+              private authService: AuthService,
+              private performanceReferenceService: PerformanceReferenceService) {
   }
 
   ngOnInit(): void {
@@ -102,11 +109,22 @@ export class SecurityHoldingGraphComponent implements OnInit {
     this.api.getSecurityHoldings().subscribe(holdings => {
       holdings.forEach(holding => this.holdingsPerSecurityId[holding.securityId] = holding);
       this.perf('getHistoricalValues');
-      this.api.getHistoricalValues(this.securityHoldingFilter).subscribe(historicalValues => {
+      forkJoin({
+        historicalValues: this.api.getHistoricalValues(this.securityHoldingFilter),
+        referenceData: this.showReferences ? this.performanceReferenceService.getReferenceData() : of([])
+      }).subscribe(({historicalValues, referenceData}) => {
         this.historicalValues = historicalValues;
+        this.referenceData = referenceData;
         this.generateGraph();
       });
     });
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    // nothing is drawn before the first load, which takes the current value into account
+    if (changes['showReferences'] != null && this.historicalValues != null) {
+      this.resetGraph();
+    }
   }
 
   getDateRangeFormat() {
@@ -226,7 +244,9 @@ export class SecurityHoldingGraphComponent implements OnInit {
       });
     }
 
-    let tooltip = !this.showTooltip ? {} : this.getTooltip(holdingsValuePerDate, this.holdingsPerSecurityId, performancePerDateAndSecurityId)
+    let referencePerformancePerDate = this.addReferenceSeries(series, dates);
+
+    let tooltip = !this.showTooltip ? {} : this.getTooltip(holdingsValuePerDate, this.holdingsPerSecurityId, performancePerDateAndSecurityId, referencePerformancePerDate)
 // https://echarts.apache.org/examples/en/editor.html?c=multiple-y-axis
     let options: any = {
       xAxis: {
@@ -380,13 +400,56 @@ export class SecurityHoldingGraphComponent implements OnInit {
     return series;
   }
 
+  /**
+   * Adds a line per performance reference and returns their values per displayed date.
+   */
+  private addReferenceSeries(series: any[], dates: string[]) {
+    let performancePerDate: { [date: string]: { name: string, performance: number }[] } = {};
+    if (!this.showReferences) {
+      return performancePerDate;
+    }
+
+    // calculated over every day, so it starts on the same day as the holdings, also when dates are aggregated
+    let allDates: string[] = [];
+    let lastDate = moment(this.historicalValues[this.historicalValues.length - 1].date);
+    for (let date = moment(this.historicalValues[0].date); date.isSameOrBefore(lastDate); date.add(1, 'day')) {
+      allDates.push(date.format('YYYY-MM-DD'));
+    }
+
+    this.referenceData.forEach(data => {
+      let returns = SecurityUtil.getReferenceReturns(allDates, data.prices, data.exchangeRates);
+      let returnPerDate: any = {};
+      allDates.forEach((date, i) => returnPerDate[moment(date).format('DD-MM-YYYY')] = returns[i]);
+      // the series length grows with every reference, so every line gets its own color
+      let color = Util.getColor(series.length);
+
+      series.push({
+        data: dates.map(date => returnPerDate[date]),
+        name: data.reference.name,
+        type: 'line',
+        yAxisIndex: 1,
+        showSymbol: false,
+        color: color,
+        lineStyle: {color: color, width: 1}
+      });
+      dates
+        .filter(date => returnPerDate[date] != null)
+        .forEach(date => {
+          performancePerDate[date] = performancePerDate[date] ?? [];
+          performancePerDate[date].push({name: data.reference.name, performance: returnPerDate[date]});
+        });
+    });
+    return performancePerDate;
+  }
+
   private showField(field: SecurityHoldingGraphDisplayField): boolean {
     return this.securityHoldingFilter.displayField == null ||
       this.securityHoldingFilter.displayField == field;
   }
 
 
-  private getTooltip(holdingsValuePerDate: any, holdingsPerSecurityId: any, performancePerDateAndSecurityId: any) {
+  private getTooltip(holdingsValuePerDate: any, holdingsPerSecurityId: any, performancePerDateAndSecurityId: any,
+                     referencePerformancePerDate: any) {
     return {
       trigger: 'axis',
       axisPointer: {
@@ -417,6 +480,7 @@ export class SecurityHoldingGraphComponent implements OnInit {
           `<tr><td>${getMarker(params, SecurityHoldingGraphDisplayField.DIVIDEND)} Dividend</td>` + Object.values(holdingValue).map((holding: any) => `<td><span style="float: right; margin-left: 20px; color: ${Util.currencyColor(holding.totalDividend)};">${Util.currencyFormatWithSymbol(holding.totalDividend, holding.currencyId)}</span></td>`).join('') + '</tr>' +
           `<tr><td>${getMarker(params, SecurityHoldingGraphDisplayField.PERFORMANCE)} Performance</td>` + Object.values(holdingValue).map((holding: any) => `<td><span style="float: right; margin-left: 20px; color: ${Util.currencyColor(performancePerDateAndSecurityId[date][holding.securityId])};">${Util.percentageFormat(performancePerDateAndSecurityId[date][holding.securityId])}</span></td>`).join('') + '</tr>' +
           `<tr><td>Cash invested</td>` + Object.values(holdingValue).map((holding: any) => `<td><span style="float: right; margin-left: 20px; color: ${Util.currencyColor(holding.maxCashInvested)};">${Util.currencyFormat(holding.maxCashInvested)}</span></td>`).join('') + '</tr>' +
+          (referencePerformancePerDate[date] ?? []).map((reference: any) => `<tr><td>${echarts.format.encodeHTML(reference.name)}</td><td><span style="float: right; margin-left: 20px; color: ${Util.currencyColor(reference.performance)};">${Util.percentageFormat(reference.performance)}</span></td></tr>`).join('') +
           '</table>';
       }
     }

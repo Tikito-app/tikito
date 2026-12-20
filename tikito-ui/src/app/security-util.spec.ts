@@ -43,3 +43,25 @@ describe('SecurityUtil time weighted return', () => {
     expect(SecurityUtil.getProfitOfPeriod([{dailyProfit: 50}, {dailyProfit: 10}, {dailyProfit: -4}])).toBe(6);
   });
 });
+
+describe('SecurityUtil.getReferenceReturns', () => {
+  const dates = ['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04'];
+
+  it('starts at the first price and keeps the last price on days without one', () => {
+    const returns = SecurityUtil.getReferenceReturns(dates,
+      [{date: '2026-01-02', price: 100}, {date: '2026-01-03', price: 0}, {date: '2026-01-04', price: 110}], null);
+
+    expect(returns[0]).toBeNull();
+    expect(returns[1]).toBeCloseTo(0);
+    expect(returns[2]).toBeCloseTo(0);
+    expect(returns[3]).toBeCloseTo(10);
+  });
+
+  it('includes the change of the exchange rate', () => {
+    const returns = SecurityUtil.getReferenceReturns(['2026-01-01', '2026-01-02'],
+      [{date: '2025-12-31', price: 100}, {date: '2026-01-02', price: 110}],
+      [{date: '2026-01-01', price: 1}, {date: '2026-01-02', price: 0.9}]);
+
+    expect(returns[1]).toBeCloseTo(-1);
+  });
+});

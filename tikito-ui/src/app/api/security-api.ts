@@ -12,6 +12,7 @@ import {SecurityType} from "../dto/security/security-type";
 import {SecurityTransactionImportLine} from "../dto/security/security-transaction-import-line";
 import {SecurityTransactionType} from "../dto/security/security-transaction-type";
 import SecurityPrice from "../dto/security/security-price";
+import {SecurityPerformanceReference} from "../dto/security/security-performance-reference";
 
 @Injectable({
   providedIn: 'root'
@@ -117,6 +118,11 @@ export class SecurityApi {
   deleteSecurityTransaction(transactionId: number) {
     return this.http.httpDelete(new HttpRequestData()
       .withUrl('/api/security/transaction/' + transactionId));
+  }
+
+  getSecurityPerformanceReferences(): Observable<SecurityPerformanceReference[]> {
+    return this.http.httpGetList(SecurityPerformanceReference, new HttpRequestData()
+      .withUrl('/api/security/security-performance-references'));
   }
 
   getSecurityPrices(securityIds: number[]): Observable<SecurityPrice[]> {

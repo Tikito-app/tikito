@@ -11,6 +11,7 @@ import org.tikito.dto.LogDto;
 import org.tikito.dto.UserAccountDto;
 import org.tikito.dto.export.TikitoExportDto;
 import org.tikito.dto.security.IsinDto;
+import org.tikito.dto.security.SecurityPerformanceReferenceDto;
 import org.tikito.dto.security.SecurityDto;
 import org.tikito.entity.Job;
 import org.tikito.exception.PasswordNotLongEnoughException;
@@ -114,6 +115,22 @@ public class AdminController {
     @DeleteMapping("/securities/{securityId}/delete-prices")
     public ResponseEntity<Void> deleteSecurityPrices(final AuthUser authUser, @PathVariable("securityId") final long securityId) {
         jobFactoryService.addJob(Job.security(JobType.DELETE_SECURITY_PRICES, securityId, authUser.getId()).build());
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/securities/security-performance-references")
+    public ResponseEntity<List<SecurityPerformanceReferenceDto>> getSecurityPerformanceReferences(final AuthUser authUser) {
+        return ResponseEntity.ok(securityService.getSecurityPerformanceReferences());
+    }
+
+    @PostMapping("/securities/security-performance-references")
+    public ResponseEntity<SecurityPerformanceReferenceDto> createSecurityPerformanceReference(final AuthUser authUser, @Valid @RequestBody final SecurityPerformanceReferenceRequest request) {
+        return ResponseEntity.ok(securityService.createSecurityPerformanceReference(request.getName(), request.getIsin(), request.getSymbol()));
+    }
+
+    @DeleteMapping("/securities/security-performance-references/{id}")
+    public ResponseEntity<Void> deleteSecurityPerformanceReference(final AuthUser authUser, @PathVariable("id") final long id) {
+        securityService.deleteSecurityPerformanceReference(id);
         return ResponseEntity.ok().build();
     }
 

@@ -1,6 +1,5 @@
 import {Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {MatTab, MatTabGroup} from "@angular/material/tabs";
-import {AggregatedSecurityHoldingsGraphComponent} from "../aggregated-security-holdings-graph/aggregated-security-holdings-graph.component";
 import {SecurityHoldingGraphComponent} from "../security-holding-graph/security-holding-graph.component";
 import {TranslatePipe} from "@ngx-translate/core";
 import {ActivatedRoute, NavigationEnd, Router} from "@angular/router";
@@ -21,6 +20,7 @@ import {provideNativeDateAdapter} from "@angular/material/core";
 import {DialogService} from "../../service/dialog.service";
 import {AuthService} from "../../service/auth.service";
 import {MatCheckbox} from "@angular/material/checkbox";
+import {MatSlideToggle} from "@angular/material/slide-toggle";
 import {PopoverComponent} from "../../components/popover/popover.component";
 import {UserPreference} from "../../dto/user-preference";
 import {UserPreferenceService} from "../../service/user-preference-service";
@@ -43,7 +43,6 @@ export enum SecurityPeriod {
     MatTab,
     MatTabGroup,
     SecurityHoldingGraphComponent,
-    AggregatedSecurityHoldingsGraphComponent,
     SecurityTransactionListComponent,
     MatButton,
     MatCard,
@@ -62,6 +61,7 @@ export enum SecurityPeriod {
     MatSuffix,
     ReactiveFormsModule,
     MatCheckbox,
+    MatSlideToggle,
     PopoverComponent,
     MatRadioButton,
     MatRadioGroup,
@@ -80,6 +80,7 @@ export class SecurityHoldingOverviewComponent implements OnInit {
 
   form: FormGroup;
   chartLegendSelected: any;
+  showReferences: boolean;
 
   @Output()
   onFilterUpdateCallback: EventEmitter<SecurityHoldingFilter> = new EventEmitter();
@@ -102,6 +103,7 @@ export class SecurityHoldingOverviewComponent implements OnInit {
         aggregateDateRange: new FormControl(),
       });
 
+      this.showReferences = UserPreferenceService.get(UserPreference.SECURITY_SHOW_REFERENCES, true);
       this.resetFilterFromUrl();
       this.reset();
 
@@ -112,6 +114,11 @@ export class SecurityHoldingOverviewComponent implements OnInit {
         }
       });
     });
+  }
+
+  onShowReferencesChanged(checked: boolean) {
+    this.showReferences = checked;
+    UserPreferenceService.onCheckboxChange(UserPreference.SECURITY_SHOW_REFERENCES, checked);
   }
 
   resetFilterFromUrl() {

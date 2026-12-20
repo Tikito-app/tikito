@@ -6,17 +6,21 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.tikito.dto.security.IsinDto;
+import org.tikito.dto.security.SecurityPerformanceReferenceDto;
 import org.tikito.dto.security.SecurityDto;
 import org.tikito.dto.security.SecurityPriceDto;
 import org.tikito.dto.security.SecurityType;
 import org.tikito.entity.Job;
 import org.tikito.entity.security.Isin;
+import org.tikito.entity.security.SecurityPerformanceReference;
 import org.tikito.entity.security.Security;
 import org.tikito.entity.security.SecurityPrice;
 import org.tikito.repository.IsinRepository;
+import org.tikito.repository.SecurityPerformanceReferenceRepository;
 import org.tikito.repository.SecurityPriceRepository;
 import org.tikito.repository.SecurityRepository;
 import org.tikito.service.CacheService;
+import org.tikito.service.JobFactoryService;
 import org.tikito.service.TimeService;
 import org.tikito.service.importer.security.YahooImporter;
 import org.tikito.service.job.JobProcessor;
@@ -34,21 +38,27 @@ public class SecurityService implements JobProcessor {
     private final SecurityPriceRepository securityPriceRepository;
     private final SecurityEnricherService securityEnricherService;
     private final IsinRepository isinRepository;
+    private final SecurityPerformanceReferenceRepository securityPerformanceReferenceRepository;
     private final CacheService cacheService;
     private final TimeService timeService;
+    private final JobFactoryService jobFactoryService;
 
     public SecurityService(final SecurityRepository securityRepository,
                            final SecurityPriceRepository securityPriceRepository,
                            final SecurityEnricherService securityEnricherService,
                            final IsinRepository isinRepository,
+                           final SecurityPerformanceReferenceRepository securityPerformanceReferenceRepository,
                            final CacheService cacheService,
-                           final TimeService timeService) {
+                           final TimeService timeService,
+                           final JobFactoryService jobFactoryService) {
         this.securityRepository = securityRepository;
         this.securityPriceRepository = securityPriceRepository;
         this.securityEnricherService = securityEnricherService;
         this.isinRepository = isinRepository;
+        this.securityPerformanceReferenceRepository = securityPerformanceReferenceRepository;
         this.cacheService = cacheService;
         this.timeService = timeService;
+        this.jobFactoryService = jobFactoryService;
     }
 
     public SecurityDto getSecurity(final long id) {
@@ -236,6 +246,81 @@ public class SecurityService implements JobProcessor {
         final Security security = securityRepository.findById(securityId).orElseThrow();
         security.setName(name);
         return security.toDto();
+    }
+
+    public List<SecurityPerformanceReferenceDto> getSecurityPerformanceReferences() {
+        final Map<Long, Security> securitiesById = securityRepository
+                .findAll()
+                .stream()
+                .collect(Collectors.toMap(Security::getId, Function.identity()));
+        final Map<Long, String> symbolBySecurityId = isinRepository
+                .findAll()
+                .stream()
+                .filter(isin -> StringUtils.hasText(isin.getSymbol()))
+                .collect(Collectors.toMap(Isin::getSecurityId, Isin::getSymbol, (_, symbol) -> symbol));
+
+        return securityPerformanceReferenceRepository
+                .findAll()
+                .stream()
+                .map(reference -> {
+                    final Security security = securitiesById.get(reference.getSecurityId());
+                    return new SecurityPerformanceReferenceDto(
+                            reference.getId(),
+                            security.getId(),
+                            security.getName(),
+                            security.getCurrentIsin(),
+                            symbolBySecurityId.get(security.getId()),
+                            security.getCurrencyId(),
+                            security.getLastPriceDate());
+                })
+                .sorted(Comparator.comparing(SecurityPerformanceReferenceDto::getName))
+                .toList();
+    }
+
+    /**
+     * Creates the reference and, when the isin is not known yet, the security and isin as well.
+     * A given symbol is stored on the isin, otherwise it is looked up while enriching.
+     * An enrich job is queued, which fills in the symbol, currency and security details and then retrieves the prices.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public SecurityPerformanceReferenceDto createSecurityPerformanceReference(final String name,
+                                                                              final String isinCode,
+                                                                              final String symbol) {
+        final String isinValue = isinCode.trim().toUpperCase();
+        final Optional<Isin> existingIsin = isinRepository.findById(isinValue);
+        final long securityId;
+
+        if (existingIsin.isPresent()) {
+            securityId = existingIsin.get().getSecurityId();
+        } else {
+            final Security security = new Security();
+            security.setSecurityType(SecurityType.ETF);
+            security.setName(name);
+            security.setCurrentIsin(isinValue);
+            securityId = securityRepository.saveAndFlush(security).getId();
+
+            final Isin isin = new Isin(isinValue);
+            isin.setSecurityId(securityId);
+            isin.setSymbol(StringUtils.hasText(symbol) ? symbol.trim() : null);
+            isin.setValidFrom(LocalDate.of(1970, 1, 1));
+            isinRepository.saveAndFlush(isin);
+            cacheService.refreshSecurities();
+            jobFactoryService.addJob(Job.security(JobType.ENRICH_SECURITY, securityId).build());
+        }
+
+        if (!securityPerformanceReferenceRepository.existsBySecurityId(securityId)) {
+            securityPerformanceReferenceRepository.saveAndFlush(new SecurityPerformanceReference(securityId));
+        }
+        return getSecurityPerformanceReferences()
+                .stream()
+                .filter(dto -> dto.getSecurityId() == securityId)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void deleteSecurityPerformanceReference(final long id) {
+        securityPerformanceReferenceRepository.deleteById(id);
     }
 
     public IsinDto getIsin(final String isin) {

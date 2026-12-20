@@ -1,6 +1,7 @@
 package org.tikito.service.security;
 
 import org.tikito.config.TikitoProperties;
+import org.tikito.dto.security.SecurityDto;
 import org.tikito.entity.Job;
 import org.tikito.entity.security.Isin;
 import org.tikito.entity.security.Security;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,12 +49,34 @@ public class SecurityEnricherService {
         final List<Isin> isins = isinRepository.findBySecurityId(security.getId());
 
         isins.forEach(isin -> SecurityEnricherService.enrichIsin(security, isin, properties.getFinnhub().getToken()));
+        enrichCurrency(security, isins);
         cacheService.refreshSecurities();
 
         // todo: update security type
         securityRepository.saveAndFlush(security);
         isinRepository.saveAllAndFlush(isins);
         jobRepository.saveAndFlush(Job.create(JobType.UPDATE_SECURITY_PRICES).securityId(securityId).build());
+    }
+
+    private void enrichCurrency(final Security security, final List<Isin> isins) {
+        if (security.getCurrencyId() != null) {
+            return;
+        }
+
+        isins.stream()
+                .filter(isin -> StringUtils.hasText(isin.getSymbol()))
+                .map(isin -> YahooImporter.retrieveCurrencyCode(isin.getSymbol()))
+                .flatMap(Optional::stream)
+                .findFirst()
+                .ifPresent(code -> {
+                    // codes like GBp (pence) are quoted in a subunit, which we do not support
+                    final Optional<SecurityDto> currency = cacheService.getCurrency(code, Instant.now());
+                    if (currency.isPresent()) {
+                        security.setCurrencyId(currency.get().getId());
+                    } else {
+                        log.warn("Unknown currency {} for security {}", code, security.getId());
+                    }
+                });
     }
 
     private static void enrichIsin(final Security security, final Isin isin, final String token) {

@@ -45,6 +45,49 @@ export class SecurityUtil {
   }
 
   /**
+   * The return (in percentages) of a performance reference for each of the given dates (yyyy-MM-dd, ascending),
+   * cumulative from the first date for which there is a price. Dates before that are null. Days without a price keep
+   * the last known one.
+   *
+   * Prices are converted with the exchange rates to euro. Pass null as exchange rates when the prices are in euro.
+   */
+  static getReferenceReturns(dates: string[],
+                             prices: { date: string, price: number }[],
+                             exchangeRates: { date: string, price: number }[] | null): (number | null)[] {
+    let priceAt = this.lastKnownPrice(prices);
+    let rateAt = exchangeRates == null ? () => 1 : this.lastKnownPrice(exchangeRates);
+    let startValue: number | null = null;
+
+    return dates.map(date => {
+      let price = priceAt(date);
+      let rate = rateAt(date);
+      if (price == null || rate == null) {
+        return null;
+      }
+      let value = price * rate;
+      startValue = startValue ?? value;
+      return (value / startValue - 1) * 100;
+    });
+  }
+
+  /**
+   * Returns a lookup of the last price on or before a date. It must be called with ascending dates.
+   */
+  private static lastKnownPrice(prices: { date: string, price: number }[]): (date: string) => number | null {
+    // days without trading are stored with a price of 0
+    let sorted = prices.filter(price => price.price > 0).sort((a, b) => a.date.localeCompare(b.date));
+    let index = 0;
+    let last: number | null = null;
+
+    return date => {
+      while (index < sorted.length && sorted[index].date <= date) {
+        last = sorted[index++].price;
+      }
+      return last;
+    };
+  }
+
+  /**
    * The profit made in the given period, without the effect of money flowing in or out. The first value is the start
    * of the period and therefore does not count.
    */
